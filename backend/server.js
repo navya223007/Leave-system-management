@@ -261,19 +261,15 @@ app.put("/api/leaves/approve/:id", (req, res) => {
 
   const sql = `
     UPDATE leaves 
-    SET 
-      status='approved',
-      approved_at = NOW(),
-      reject_reason = NULL
-    WHERE id=?
+    SET status = 'approved',
+        action_time = NOW()
+    WHERE id = ?
   `;
 
-  db.query(sql, [id], (err) => {
+  db.query(sql, [id], (err, result) => {
     if (err) return res.status(500).json(err);
 
-    res.json({
-      message: "Leave approved",
-    });
+    res.json({ message: "Approved successfully" });
   });
 });
 app.put("/api/leaves/reject/:id", (req, res) => {
@@ -281,20 +277,17 @@ app.put("/api/leaves/reject/:id", (req, res) => {
   const { reason } = req.body;
 
   const sql = `
-    UPDATE leaves
-    SET 
-      status='rejected',
-      reject_reason=?,
-      approved_at = NULL
-    WHERE id=?
+    UPDATE leaves 
+    SET status = 'rejected',
+        reject_reason = ?,
+        action_time = NOW()
+    WHERE id = ?
   `;
 
-  db.query(sql, [reason, id], (err) => {
+  db.query(sql, [reason, id], (err, result) => {
     if (err) return res.status(500).json(err);
 
-    res.json({
-      message: "Leave rejected",
-    });
+    res.json({ message: "Rejected successfully" });
   });
 });
 app.get("/api/leaves/pending", (req, res) => {

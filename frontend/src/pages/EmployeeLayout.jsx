@@ -9,7 +9,7 @@ function EmployeeLayout() {
   const isOnline = true;
 
   const handleLogout = () => {
-    sessionStorage.clear(); // ✅ add here
+    localStorage.clear();
     navigate("/");
   };
 

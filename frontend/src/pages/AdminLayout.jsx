@@ -5,7 +5,7 @@ function AdminLayout() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    sessionStorage.clear(); // ✅ add here
+    localStorage.clear(); // ✅ add here
     navigate("/");
   };
 
