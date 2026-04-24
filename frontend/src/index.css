@@ -1,13 +1,55 @@
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+/* ========================================
+   GLOBAL DESIGN SYSTEM
+   Colors + Fonts
+   ======================================== */
+
+:root {
+  /* ================= COLORS ================= */
+
+  /* Primary Theme */
+  --primary-color: #2563eb; /* Blue */
+  --secondary-color: #0f172a; /* Dark navy */
+  --accent-color: #ec4899; /* Pink accent */
+
+  /* Background */
+  --background-color: #f8fafc; /* Page background */
+  --card-background: #ffffff; /* Card background */
+
+  /* Text Colors */
+  --font-primary: #1e293b; /* Main text */
+  --font-secondary: #64748b; /* Subtitle text */
+  --font-light: #94a3b8; /* Light text */
+
+  /* Status Colors (Very useful for your system) */
+  --success-color: #16a34a; /* Approved */
+  --danger-color: #dc2626; /* Rejected */
+  --warning-color: #f59e0b; /* Pending */
+  --info-color: #0ea5e9; /* Info */
+
+  /* Border */
+  --border-color: #e2e8f0;
+
+  /* ================= FONTS ================= */
+
+  --font-family: "Inter", sans-serif;
+
+  /* Font Sizes */
+  --h1-size: 32px;
+  --h2-size: 28px;
+  --h3-size: 24px;
+  --h4-size: 20px;
+  --h5-size: 18px;
+  --h6-size: 16px;
+
+  --body-size: 14px;
+
+  /* Font Weights */
+  --font-bold: 700;
+  --font-semibold: 600;
+  --font-medium: 500;
+  --font-normal: 400;
 }

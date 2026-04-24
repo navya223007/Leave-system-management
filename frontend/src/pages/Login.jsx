@@ -2,9 +2,12 @@ import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
+import bgImage from "../assets/bgimage/login.jpg";
+
 function Login() {
   const [emp_id, setEmpId] = useState("");
   const [password, setPassword] = useState("");
+
   const navigate = useNavigate();
 
   const handleLogin = async () => {
@@ -16,7 +19,6 @@ function Login() {
 
       const user = res.data.user;
 
-      // ✅ STORE FULL USER DATA (IMPORTANT FIX)
       localStorage.setItem(
         "user",
         JSON.stringify({
@@ -24,7 +26,7 @@ function Login() {
           emp_id: user.emp_id,
           name: user.name,
           role: user.role,
-          department: user.department, // ✅ FIX ADDED
+          department: user.department,
         }),
       );
 
@@ -39,31 +41,109 @@ function Login() {
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Login</h2>
+    <div
+      style={{
+        height: "100vh",
+        backgroundImage: `url(${bgImage})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
 
-      <input
-        placeholder="Employee ID"
-        value={emp_id}
-        onChange={(e) => setEmpId(e.target.value)}
-      />
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+      }}
+    >
+      {/* Glass Login Card */}
 
-      <br />
-      <br />
+      <div
+        style={{
+          width: "350px",
+          padding: "30px",
 
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
+          borderRadius: "15px",
 
-      <br />
-      <br />
+          background: "rgba(255, 255, 255, 0.15)",
 
-      <button onClick={handleLogin}>Login</button>
+          backdropFilter: "blur(10px)",
+
+          WebkitBackdropFilter: "blur(10px)",
+
+          border: "1px solid rgba(255,255,255,0.3)",
+
+          boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
+
+          color: "white",
+        }}
+      >
+        <h2
+          style={{
+            textAlign: "center",
+            marginBottom: "20px",
+          }}
+        >
+          Employee Login
+        </h2>
+
+        {/* Employee ID */}
+
+        <input
+          type="text"
+          placeholder="Employee ID"
+          value={emp_id}
+          onChange={(e) => setEmpId(e.target.value)}
+          style={input}
+        />
+
+        {/* Password */}
+
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          style={input}
+        />
+
+        {/* Button */}
+
+        <button onClick={handleLogin} style={button}>
+          Login
+        </button>
+      </div>
     </div>
   );
 }
+
+/* styles */
+
+const input = {
+  width: "100%",
+  padding: "10px",
+  marginBottom: "15px",
+
+  borderRadius: "8px",
+
+  border: "none",
+
+  color: "black",
+  outline: "none",
+};
+
+const button = {
+  width: "100%",
+  padding: "10px",
+
+  borderRadius: "8px",
+
+  border: "none",
+
+  backgroundColor: "#9328bd",
+
+  color: "white",
+
+  fontWeight: "bold",
+
+  cursor: "pointer",
+};
 
 export default Login;

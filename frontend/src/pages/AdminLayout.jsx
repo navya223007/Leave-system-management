@@ -1,95 +1,50 @@
-import React from "react";
+import React, { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+
+import Navbar from "./Navbar";
+import Sidebar from "./Sidebar";
+import { adminMenu } from "./menuConfig";
 
 function AdminLayout() {
   const navigate = useNavigate();
 
+  const [isOpen, setIsOpen] = useState(false);
+
+  const toggleSidebar = () => {
+    setIsOpen(!isOpen);
+  };
+
   const handleLogout = () => {
-    localStorage.clear(); // ✅ add here
+    localStorage.clear();
     navigate("/");
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
-      {/* TOP NAVBAR */}
-      <div style={topBar}>
-        <h3>Welcome to Admin Dashboard</h3>
-
-        <button onClick={handleLogout} style={logoutBtn}>
-          Logout
-        </button>
-      </div>
+    <div className="min-h-screen flex flex-col">
+      {/* NAVBAR */}
+      <Navbar
+        isOpen={isOpen}
+        toggleSidebar={toggleSidebar}
+        title="Admin Panel"
+        onLogout={handleLogout}
+      />
 
       {/* BODY */}
-      <div style={{ display: "flex", flex: 1 }}>
+      <div className="flex flex-1 pt-14">
         {/* SIDEBAR */}
-        <div style={sidebar}>
-          <h3>Admin Panel</h3>
-
-          <ul style={{ listStyle: "none", padding: 0 }}>
-            <li onClick={() => navigate("dashboard")} style={item}>
-              Dashboard
-            </li>
-
-            <li onClick={() => navigate("create-employees")} style={item}>
-              Create Employee
-            </li>
-
-            <li onClick={() => navigate("employees")} style={item}>
-              Employees
-            </li>
-
-            <li onClick={() => navigate("leaves")} style={item}>
-              Pending Leaves
-            </li>
-
-            <li onClick={() => navigate("/admin/admin-reports")} style={item}>
-              Reports
-            </li>
-          </ul>
-        </div>
+        <Sidebar
+          menuItems={adminMenu}
+          isOpen={isOpen}
+          closeSidebar={() => setIsOpen(false)}
+        />
 
         {/* CONTENT */}
-        <div style={{ flex: 1, padding: "20px" }}>
+        <div className="flex-1 p-6 bg-gray-50">
           <Outlet />
         </div>
       </div>
     </div>
   );
 }
-
-/* styles */
-const topBar = {
-  height: "60px",
-  backgroundColor: "#1976d2",
-  color: "white",
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  padding: "0 20px",
-};
-
-const sidebar = {
-  width: "220px",
-  backgroundColor: "#1e293b",
-  color: "white",
-  padding: "20px",
-};
-
-const item = {
-  padding: "10px",
-  marginBottom: "5px",
-  backgroundColor: "#334155",
-  borderRadius: "5px",
-  cursor: "pointer",
-};
-
-const logoutBtn = {
-  backgroundColor: "red",
-  color: "white",
-  border: "none",
-  padding: "8px 15px",
-  borderRadius: "5px",
-};
 
 export default AdminLayout;
