@@ -6,3 +6,16 @@ function App() {
 }
 
 export default App;
+
+// import React from "react";
+// import AnimatedShapesPage from "./AnimatedShapesPage";
+
+// function App() {
+//   return (
+//     <div>
+//       <AnimatedShapesPage />
+//     </div>
+//   );
+// }
+
+// export default App;

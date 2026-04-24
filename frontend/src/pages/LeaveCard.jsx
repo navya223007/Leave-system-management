@@ -90,76 +90,105 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   };
 
   return (
-    <div style={styles.card}>
-      <h3 style={styles.title}>{getLeaveTypeLabel(data.leave_type)}</h3>
+    <div className="bg-white rounded-xl shadow-md p-4 w-full break-words hover:shadow-lg transition">
+      {/* TITLE */}
+      <h3 className="text-blue-600 font-bold text-lg mb-2">
+        {getLeaveTypeLabel(data.leave_type)}
+      </h3>
 
-      <p>
-        <b>Emp ID:</b> {empId}
-      </p>
-      <p>
-        <b>Name:</b> {name}
-      </p>
-      <p>
-        <b>Department:</b> {department}
-      </p>
-
-      <p>
-        <b>Applied Time:</b> {formatDate(data.created_at)}
-      </p>
-
-      <p>
-        <b>Reason:</b> {getReason()}
-      </p>
-
-      {data.date && (
+      {/* BASIC INFO */}
+      <div className="space-y-1 text-sm sm:text-sm text-gray-700">
         <p>
-          <b>Date:</b> {data.date} {data.session ? `(${data.session})` : ""}
+          <b>Emp ID:</b> {empId}
         </p>
-      )}
-
-      {getDates().length > 0 && (
         <p>
-          <b>Dates:</b> {getDates().join(", ")}
+          <b>Name:</b> {name}
         </p>
-      )}
-
-      <p>
-        <b>Status:</b>{" "}
-        <span style={statusColor(data.status)}>{data.status || "pending"}</span>
-      </p>
-
-      {data.status === "rejected" && data.reject_reason && (
-        <p style={{ color: "red" }}>
-          <b>Reject Reason:</b> {data.reject_reason}
+        <p>
+          <b>Department:</b> {department}
         </p>
-      )}
+        <p>
+          <b>Applied Time:</b> {formatDate(data.created_at)}
+        </p>
+        <p>
+          <b>Reason:</b> {getReason()}
+        </p>
 
-      {/* ================= EMPLOYEE EDIT ================= */}
-      {!showActions && data.status === "pending" && (
-        <button style={styles.editBtn} onClick={handleEdit}>
-          <FaEdit /> Edit
-        </button>
-      )}
+        {data.date && (
+          <p>
+            <b>Date:</b> {data.date} {data.session ? `(${data.session})` : ""}
+          </p>
+        )}
 
-      {/* ================= ADMIN ACTIONS ================= */}
-      {showActions && data.status === "pending" && (
-        <div style={styles.btnRow}>
-          <button style={styles.approveBtn} onClick={handleApprove}>
-            Approve
+        {getDates().length > 0 && (
+          <p className="break-words">
+            <b>Dates:</b> {getDates().join(", ")}
+          </p>
+        )}
+
+        <p>
+          <b>Status:</b>{" "}
+          <span
+            className="font-semibold"
+            style={{
+              color:
+                data.status === "approved"
+                  ? "green"
+                  : data.status === "rejected"
+                    ? "red"
+                    : "orange",
+            }}
+          >
+            {data.status || "pending"}
+          </span>
+        </p>
+
+        {data.status === "rejected" && data.reject_reason && (
+          <p className="text-red-500">
+            <b>Reject Reason:</b> {data.reject_reason}
+          </p>
+        )}
+      </div>
+
+      {/* BUTTONS */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {/* EDIT (EMPLOYEE) */}
+        {!showActions && data.status === "pending" && (
+          <button
+            onClick={handleEdit}
+            className="flex items-center gap-1 bg-blue-600 text-white px-3 py-1 rounded-md text-sm"
+          >
+            <FaEdit /> Edit
           </button>
+        )}
 
-          <button style={styles.rejectBtn} onClick={handleReject}>
-            Reject
-          </button>
-        </div>
-      )}
+        {/* ADMIN ACTIONS */}
+        {showActions && data.status === "pending" && (
+          <>
+            <button
+              onClick={handleApprove}
+              className="bg-green-600 text-white px-3 py-1 rounded-md text-sm"
+            >
+              Approve
+            </button>
 
-      {/* ================= EMPLOYEE MARK AS READ (FINAL FIX) ================= */}
-      {!showActions && data.status !== "pending" && (
-        <label style={{ marginTop: 10, display: "block" }}>
-          <input type="checkbox" onChange={handleMarkRead} /> Mark as read
-        </label>
-      )}
+            <button
+              onClick={handleReject}
+              className="bg-red-600 text-white px-3 py-1 rounded-md text-sm"
+            >
+              Reject
+            </button>
+          </>
+        )}
+
+        {/* MARK READ */}
+        {!showActions && data.status !== "pending" && (
+          <label className="text-sm flex items-center gap-1">
+            <input type="checkbox" onChange={handleMarkRead} />
+            Mark as read
+          </label>
+        )}
+      </div>
     </div>
   );
 }

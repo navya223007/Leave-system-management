@@ -27,6 +27,7 @@ function AdminLayout() {
         toggleSidebar={toggleSidebar}
         title="Admin Panel"
         onLogout={handleLogout}
+        user={null}
       />
 
       {/* BODY */}

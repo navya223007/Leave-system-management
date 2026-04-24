@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import DatePicker from "react-datepicker";
+import { FaCalendarAlt, FaTrash } from "react-icons/fa";
+import "react-datepicker/dist/react-datepicker.css";
 
-function ApplyLeave() {
+export default function ApplyLeave() {
   const employee = JSON.parse(localStorage.getItem("user")) || {};
   const location = useLocation();
   const navigate = useNavigate();
@@ -10,12 +13,16 @@ function ApplyLeave() {
   const editData = location.state?.leave || null;
   const isEdit = !!editData;
 
-  const today = new Date().toISOString().split("T")[0];
+  const halfRef = useRef(null);
+  const singleRef = useRef(null);
+  const multiRef = useRef(null);
+
+  const today = new Date();
 
   const [leaveType, setLeaveType] = useState("half");
   const [subType, setSubType] = useState("single");
 
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(null);
   const [session, setSession] = useState("");
 
   const [selectedDates, setSelectedDates] = useState([]);
@@ -26,14 +33,14 @@ function ApplyLeave() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // ================= EDIT MODE =================
+  // ================= EDIT MODE LOAD =================
   useEffect(() => {
     if (!editData) return;
 
     setLeaveType(editData.leave_type || "half");
     setSubType(editData.sub_type || "single");
 
-    setDate(editData.date ? editData.date.split("T")[0] : "");
+    setDate(editData.date ? new Date(editData.date) : null);
     setSession(editData.session || "");
 
     setReasonType(editData.reason_type || "");
@@ -51,40 +58,54 @@ function ApplyLeave() {
     }
   }, [editData]);
 
-  // ================= ADD MULTI DATE =================
-  const addDate = (e) => {
-    const value = e.target.value;
-    if (!value) return;
-
-    if (new Date(value) < new Date(today)) return; // prevent past date
-
-    if (!selectedDates.includes(value)) {
-      setSelectedDates([...selectedDates, value]);
+  // ================= RESET ONLY ON USER CHANGE =================
+  useEffect(() => {
+    if (!isEdit) {
+      setDate(null);
+      setSession("");
+      setSelectedDates([]);
     }
-  };
+  }, [leaveType]);
 
-  const removeDate = (d) => {
-    setSelectedDates(selectedDates.filter((x) => x !== d));
-  };
+  useEffect(() => {
+    if (!isEdit && leaveType === "full") {
+      setDate(null);
+    }
+  }, [subType]);
 
   // ================= VALIDATION =================
   const validate = () => {
-    if (!reasonType) return "Select reason type";
+    if (!leaveType) return "Select leave type";
 
-    if (leaveType === "half" && !session) return "Select session";
-
-    if (leaveType === "half" && !date) return "Select date";
+    if (leaveType === "half") {
+      if (!date) return "Select date";
+      if (!session) return "Select Morning or Afternoon";
+    }
 
     if (leaveType === "full") {
-      if (subType === "single" && !date) return "Select date";
+      if (subType === "single" && !date) return "Select single date";
 
       if (subType === "multi" && selectedDates.length === 0)
         return "Select at least one date";
     }
 
-    if (reasonType === "other" && !reasonText) return "Enter reason";
+    if (!reasonType) return "Select reason";
+
+    if (reasonType === "other" && !reasonText) return "Enter reason text";
 
     return null;
+  };
+
+  // ================= MULTI DATE =================
+  const addMultiDate = (d) => {
+    const val = d.toISOString().split("T")[0];
+    if (!selectedDates.includes(val)) {
+      setSelectedDates([...selectedDates, val]);
+    }
+  };
+
+  const removeDate = (d) => {
+    setSelectedDates(selectedDates.filter((x) => x !== d));
   };
 
   // ================= SUBMIT =================
@@ -98,10 +119,10 @@ function ApplyLeave() {
     const payload = {
       emp_id: employee.emp_id,
       name: employee.name,
-      department: employee.department || "General",
+      department: employee.department,
       leave_type: leaveType,
       sub_type: leaveType === "full" ? subType : null,
-      date: leaveType === "half" ? date : subType === "single" ? date : null,
+      date: date ? date.toISOString().split("T")[0] : null,
       selected_dates: subType === "multi" ? selectedDates : [],
       session: leaveType === "half" ? session : null,
       reason_type: reasonType,
@@ -109,55 +130,43 @@ function ApplyLeave() {
     };
 
     try {
-      let res;
-
-      if (isEdit) {
-        // ✅ UPDATE EXISTING CARD (IMPORTANT)
-        res = await axios.put(
-          `http://localhost:5000/api/leaves/update/${editData.id}`,
-          payload,
-        );
-      } else {
-        // ❌ NEW CARD ONLY
-        res = await axios.post(
-          "http://localhost:5000/api/leaves/apply",
-          payload,
-        );
-      }
+      const res = isEdit
+        ? await axios.put(
+            `http://localhost:5000/api/leaves/update/${editData.id}`,
+            payload,
+          )
+        : await axios.post("http://localhost:5000/api/leaves/apply", payload);
 
       alert(res.data.message);
       navigate("/employee");
     } catch (err) {
-      console.log(err.response?.data || err.message);
       setError("Submit failed");
-    } finally {
-      setLoading(false);
     }
+
+    setLoading(false);
   };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <h2>{isEdit ? "Edit Leave" : "Apply Leave"}</h2>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 to-purple-100 p-4">
+      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl p-6">
+        <h2 className="text-2xl font-bold text-center text-blue-700 mb-4">
+          {isEdit ? "Edit Leave" : "Apply Leave"}
+        </h2>
 
-        {error && <p style={styles.error}>{error}</p>}
+        {error && <p className="text-red-500 text-center">{error}</p>}
 
-        {/* EMPLOYEE INFO */}
-        <div style={styles.info}>
-          {employee.name} | {employee.emp_id} | {employee.department}
+        {/* EMP INFO */}
+        <div className="bg-blue-50 p-3 rounded mb-4 text-center">
+          {employee.name} | {employee.emp_id}
         </div>
 
         {/* LEAVE TYPE */}
-        <label>Leave Type</label>
-        <div style={styles.radioRow}>
+        <div className="flex gap-4 mb-4">
           <label>
             <input
               type="radio"
               checked={leaveType === "half"}
-              onChange={() => {
-                setLeaveType("half");
-                setSelectedDates([]);
-              }}
+              onChange={() => setLeaveType("half")}
             />{" "}
             Half Day
           </label>
@@ -172,18 +181,33 @@ function ApplyLeave() {
           </label>
         </div>
 
-        {/* HALF DAY */}
+        {/* HALF */}
         {leaveType === "half" && (
-          <>
-            <input
-              type="date"
-              min={today}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              style={styles.input}
+          <div className="mb-4 space-y-3">
+            <button
+              onClick={() => halfRef.current.setOpen(true)}
+              className="p-3 bg-blue-500 text-white rounded-lg"
+            >
+              <FaCalendarAlt />
+            </button>
+
+            {date && (
+              <div className="flex items-center gap-2 bg-blue-100 px-3 py-1 rounded-full">
+                {date.toISOString().split("T")[0]}
+                <FaTrash onClick={() => setDate(null)} />
+              </div>
+            )}
+
+            <DatePicker
+              ref={halfRef}
+              selected={date}
+              onChange={(d) => setDate(d)}
+              minDate={today}
+              className="hidden"
             />
 
-            <div style={styles.radioRow}>
+            {/* SESSION */}
+            <div className="flex gap-4">
               <label>
                 <input
                   type="radio"
@@ -202,156 +226,114 @@ function ApplyLeave() {
                 Afternoon
               </label>
             </div>
-          </>
+          </div>
         )}
 
-        {/* FULL DAY */}
+        {/* FULL */}
         {leaveType === "full" && (
-          <>
+          <div>
             <select
               value={subType}
               onChange={(e) => setSubType(e.target.value)}
-              style={styles.input}
+              className="w-full p-2 border rounded mb-3"
             >
-              <option value="single">Single Day</option>
-              <option value="multi">Multiple Days</option>
+              <option value="single">Single</option>
+              <option value="multi">Multiple</option>
             </select>
 
+            {/* SINGLE */}
             {subType === "single" && (
-              <input
-                type="date"
-                min={today}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                style={styles.input}
-              />
+              <div className="mb-3">
+                <button
+                  onClick={() => singleRef.current.setOpen(true)}
+                  className="p-3 bg-green-500 text-white rounded-lg"
+                >
+                  <FaCalendarAlt />
+                </button>
+
+                {date && (
+                  <div className="flex items-center gap-2 bg-green-100 px-3 py-1 rounded-full">
+                    {date.toISOString().split("T")[0]}
+                    <FaTrash onClick={() => setDate(null)} />
+                  </div>
+                )}
+
+                <DatePicker
+                  ref={singleRef}
+                  selected={date}
+                  onChange={(d) => setDate(d)}
+                  minDate={today}
+                  className="hidden"
+                />
+              </div>
             )}
 
+            {/* MULTI */}
             {subType === "multi" && (
               <>
-                <input type="date" min={today} onChange={addDate} />
+                <button
+                  onClick={() => multiRef.current.setOpen(true)}
+                  className="p-3 bg-purple-500 text-white rounded-lg mb-3"
+                >
+                  <FaCalendarAlt />
+                </button>
 
-                <div>
+                <DatePicker
+                  ref={multiRef}
+                  onChange={addMultiDate}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap gap-2">
                   {selectedDates.map((d, i) => (
-                    <div key={i} style={styles.dateRow}>
+                    <div
+                      key={i}
+                      className="bg-purple-100 px-3 py-1 rounded-full flex gap-2"
+                    >
                       {d}
-                      <button onClick={() => removeDate(d)}>X</button>
+                      <FaTrash onClick={() => removeDate(d)} />
                     </div>
                   ))}
                 </div>
               </>
             )}
-          </>
+          </div>
         )}
 
         {/* REASON */}
-        <label>Reason</label>
-        <div style={styles.radioRow}>
-          {["sick", "travel", "family", "other"].map((r) => (
-            <label key={r}>
-              <input
-                type="radio"
-                checked={reasonType === r}
-                onChange={() => setReasonType(r)}
-              />{" "}
-              {r}
-            </label>
-          ))}
+        <div className="mt-4">
+          <label>Reason</label>
+
+          <div className="flex gap-3 mt-2 flex-wrap">
+            {["sick", "travel", "family", "other"].map((r) => (
+              <label key={r}>
+                <input
+                  type="radio"
+                  checked={reasonType === r}
+                  onChange={() => setReasonType(r)}
+                />{" "}
+                {r}
+              </label>
+            ))}
+          </div>
+
+          {reasonType === "other" && (
+            <textarea
+              className="w-full border p-2 mt-2 rounded"
+              value={reasonText}
+              onChange={(e) => setReasonText(e.target.value)}
+            />
+          )}
         </div>
 
-        {reasonType === "other" && (
-          <textarea
-            style={styles.input}
-            value={reasonText}
-            onChange={(e) => setReasonText(e.target.value)}
-          />
-        )}
-
-        {/* BUTTONS */}
-        <div style={styles.btnRow}>
-          <button onClick={() => navigate(-1)} style={styles.backBtn}>
-            Back
-          </button>
-
-          <button onClick={submit} disabled={loading} style={styles.submitBtn}>
-            {loading
-              ? isEdit
-                ? "Updating..."
-                : "Submitting..."
-              : isEdit
-                ? "Update"
-                : "Submit"}
-          </button>
-        </div>
+        {/* SUBMIT */}
+        <button
+          onClick={submit}
+          className="w-full mt-5 bg-blue-600 text-white py-2 rounded-lg"
+        >
+          {loading ? "Submitting..." : "Submit"}
+        </button>
       </div>
     </div>
   );
 }
-
-export default ApplyLeave;
-
-/* ================= STYLES ================= */
-const styles = {
-  page: {
-    minHeight: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "linear-gradient(135deg,#e3f2fd,#f5f5f5)",
-  },
-
-  card: {
-    width: 460,
-    padding: 20,
-    borderRadius: 12,
-    background: "#fff",
-    boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
-  },
-
-  info: {
-    background: "#e3f2fd",
-    padding: 10,
-    marginBottom: 10,
-  },
-
-  input: {
-    width: "100%",
-    padding: 8,
-    marginBottom: 10,
-  },
-
-  radioRow: {
-    display: "flex",
-    gap: 15,
-    marginBottom: 10,
-  },
-
-  btnRow: {
-    display: "flex",
-    justifyContent: "space-between",
-    marginTop: 15,
-  },
-
-  backBtn: {
-    width: "48%",
-    padding: 10,
-    background: "#757575",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-  },
-
-  submitBtn: {
-    width: "48%",
-    padding: 10,
-    background: "#1976d2",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-  },
-
-  error: {
-    color: "red",
-    marginBottom: 10,
-  },
-};

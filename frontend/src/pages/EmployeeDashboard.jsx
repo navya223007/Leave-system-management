@@ -39,15 +39,17 @@ function EmployeeDashboard() {
   };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>My Leaves</h2>
+    <div className="min-h-screen bg-gray-100 p-4">
+      <h2 className="text-xl font-bold mb-4">My Leaves</h2>
 
       {leaves.length === 0 ? (
         <p>No new leaves</p>
       ) : (
-        leaves.map((item) => (
-          <LeaveCard key={item.id} data={item} onDelete={handleMarkRead} />
-        ))
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {leaves.map((item) => (
+            <LeaveCard key={item.id} data={item} onDelete={handleMarkRead} />
+          ))}
+        </div>
       )}
     </div>
   );

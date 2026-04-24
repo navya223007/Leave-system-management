@@ -58,24 +58,26 @@ function PendingLeaves() {
   };
 
   return (
-    <div style={styles.page}>
-      <h2 style={styles.title}>Pending Leaves</h2>
+    <div className="min-h-screen bg-gray-100 p-4">
+      <h2 className="text-xl font-bold text-blue-600 mb-4">Pending Leaves</h2>
 
       {loading ? (
         <p>Loading...</p>
       ) : leaves.length === 0 ? (
         <p>No pending leaves</p>
       ) : (
-        leaves.map((item) => (
-          <LeaveCard
-            key={item.id}
-            data={item}
-            showActions={true}
-            onDelete={handleRemove}
-            onApprove={handleApprove}
-            onReject={handleReject}
-          />
-        ))
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {leaves.map((item) => (
+            <LeaveCard
+              key={item.id}
+              data={item}
+              showActions={true}
+              onDelete={handleRemove}
+              onApprove={handleApprove}
+              onReject={handleReject}
+            />
+          ))}
+        </div>
       )}
     </div>
   );
