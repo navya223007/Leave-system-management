@@ -1,5 +1,6 @@
 import React from "react";
 import RouterPage from "./pages/RouterPage";
+import "bootstrap/dist/css/bootstrap.min.css";
 
 function App() {
   return <RouterPage />;

@@ -39,7 +39,6 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 
   const getDates = () => {
     if (!data.selected_dates) return [];
-
     if (Array.isArray(data.selected_dates)) return data.selected_dates;
 
     try {
@@ -78,11 +77,9 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     }
   };
 
-  // ================= MARK AS READ =================
   const handleMarkRead = async () => {
     try {
       await axios.put(`http://localhost:5000/api/leaves/mark-read/${id}`);
-
       onDelete?.(id);
     } catch (err) {
       console.log(err.message);
@@ -90,14 +87,26 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-md p-4 w-full break-words hover:shadow-lg transition">
+    <div
+      className="
+        w-full
+        rounded-2xl
+        p-5 sm:p-6 md:p-6
+        bg-gradient-to-br from-white via-gray-50 to-gray-100
+        shadow-md
+        hover:shadow-2xl
+        transition-all duration-300
+        border border-gray-200
+        break-words
+      "
+    >
       {/* TITLE */}
-      <h3 className="text-blue-600 font-bold text-lg mb-2">
+      <h3 className="text-blue-700 font-extrabold text-xl sm:text-2xl md:text-2xl mb-4">
         {getLeaveTypeLabel(data.leave_type)}
       </h3>
 
-      {/* BASIC INFO */}
-      <div className="space-y-1 text-sm sm:text-sm text-gray-700">
+      {/* INFO */}
+      <div className="space-y-2 text-sm sm:text-base md:text-[16px] text-gray-700 leading-relaxed">
         <p>
           <b>Emp ID:</b> {empId}
         </p>
@@ -108,7 +117,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
           <b>Department:</b> {department}
         </p>
         <p>
-          <b>Applied Time:</b> {formatDate(data.created_at)}
+          <b>Applied:</b> {formatDate(data.created_at)}
         </p>
         <p>
           <b>Reason:</b> {getReason()}
@@ -129,14 +138,20 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
         <p>
           <b>Status:</b>{" "}
           <span
-            className="font-semibold"
+            className="font-bold px-3 py-1 rounded-md text-sm sm:text-base"
             style={{
+              background:
+                data.status === "approved"
+                  ? "#dcfce7"
+                  : data.status === "rejected"
+                    ? "#fee2e2"
+                    : "#ffedd5",
               color:
                 data.status === "approved"
-                  ? "green"
+                  ? "#16a34a"
                   : data.status === "rejected"
-                    ? "red"
-                    : "orange",
+                    ? "#dc2626"
+                    : "#f97316",
             }}
           >
             {data.status || "pending"}
@@ -144,19 +159,19 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
         </p>
 
         {data.status === "rejected" && data.reject_reason && (
-          <p className="text-red-500">
-            <b>Reject Reason:</b> {data.reject_reason}
+          <p className="text-red-500 text-sm sm:text-base">
+            <b>Reject:</b> {data.reject_reason}
           </p>
         )}
       </div>
 
       {/* BUTTONS */}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {/* EDIT (EMPLOYEE) */}
+      <div className="mt-5 flex flex-wrap gap-3">
+        {/* EDIT */}
         {!showActions && data.status === "pending" && (
           <button
             onClick={handleEdit}
-            className="flex items-center gap-1 bg-blue-600 text-white px-3 py-1 rounded-md text-sm"
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
           >
             <FaEdit /> Edit
           </button>
@@ -167,14 +182,14 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
           <>
             <button
               onClick={handleApprove}
-              className="bg-green-600 text-white px-3 py-1 rounded-md text-sm"
+              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
             >
               Approve
             </button>
 
             <button
               onClick={handleReject}
-              className="bg-red-600 text-white px-3 py-1 rounded-md text-sm"
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
             >
               Reject
             </button>
@@ -183,7 +198,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 
         {/* MARK READ */}
         {!showActions && data.status !== "pending" && (
-          <label className="text-sm flex items-center gap-1">
+          <label className="text-sm sm:text-base flex items-center gap-2 text-gray-600">
             <input type="checkbox" onChange={handleMarkRead} />
             Mark as read
           </label>
@@ -194,56 +209,3 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 }
 
 export default LeaveCard;
-
-/* ================= STYLES ================= */
-const styles = {
-  card: {
-    padding: 15,
-    borderRadius: 10,
-    background: "#fff",
-    boxShadow: "0 0 10px rgba(0,0,0,0.1)",
-    marginBottom: 12,
-  },
-
-  title: {
-    color: "#1976d2",
-    marginBottom: 8,
-  },
-
-  editBtn: {
-    marginTop: 10,
-    padding: "6px 12px",
-    background: "#2563eb",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-  },
-
-  btnRow: {
-    display: "flex",
-    gap: 10,
-    marginTop: 10,
-  },
-
-  approveBtn: {
-    padding: "6px 10px",
-    background: "green",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-  },
-
-  rejectBtn: {
-    padding: "6px 10px",
-    background: "red",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-  },
-};
-
-const statusColor = (status) => ({
-  color:
-    status === "approved" ? "green" : status === "rejected" ? "red" : "orange",
-  fontWeight: "bold",
-});

@@ -98,7 +98,7 @@ export default function ApplyLeave() {
 
   // ================= MULTI DATE =================
   const addMultiDate = (d) => {
-    const val = d.toISOString().split("T")[0];
+    const val = formatLocalDate(d);
     if (!selectedDates.includes(val)) {
       setSelectedDates([...selectedDates, val]);
     }
@@ -106,6 +106,13 @@ export default function ApplyLeave() {
 
   const removeDate = (d) => {
     setSelectedDates(selectedDates.filter((x) => x !== d));
+  };
+  const formatLocalDate = (d) => {
+    if (!d) return "";
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   };
 
   // ================= SUBMIT =================
@@ -122,7 +129,7 @@ export default function ApplyLeave() {
       department: employee.department,
       leave_type: leaveType,
       sub_type: leaveType === "full" ? subType : null,
-      date: date ? date.toISOString().split("T")[0] : null,
+      date: date ? formatLocalDate(date) : null,
       selected_dates: subType === "multi" ? selectedDates : [],
       session: leaveType === "half" ? session : null,
       reason_type: reasonType,
@@ -193,7 +200,7 @@ export default function ApplyLeave() {
 
             {date && (
               <div className="flex items-center gap-2 bg-blue-100 px-3 py-1 rounded-full">
-                {date.toISOString().split("T")[0]}
+                {formatLocalDate(date)}
                 <FaTrash onClick={() => setDate(null)} />
               </div>
             )}
@@ -253,7 +260,7 @@ export default function ApplyLeave() {
 
                 {date && (
                   <div className="flex items-center gap-2 bg-green-100 px-3 py-1 rounded-full">
-                    {date.toISOString().split("T")[0]}
+                    {formatLocalDate(date)}
                     <FaTrash onClick={() => setDate(null)} />
                   </div>
                 )}
@@ -281,6 +288,7 @@ export default function ApplyLeave() {
                 <DatePicker
                   ref={multiRef}
                   onChange={addMultiDate}
+                  minDate={today}
                   className="hidden"
                 />
 

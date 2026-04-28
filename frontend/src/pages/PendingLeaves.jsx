@@ -34,7 +34,6 @@ function PendingLeaves() {
   const handleApprove = async (id) => {
     try {
       await axios.put(`http://localhost:5000/api/leaves/approve/${id}`);
-
       handleRemove(id);
     } catch (err) {
       console.log(err.message);
@@ -58,42 +57,96 @@ function PendingLeaves() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4">
-      <h2 className="text-xl font-bold text-blue-600 mb-4">Pending Leaves</h2>
+    <div style={styles.page} className="min-h-screen p-4">
+      {/* 🔵 Animated Shapes */}
+      <div style={styles.shape1}></div>
+      <div style={styles.shape2}></div>
+      <div style={styles.shape3}></div>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : leaves.length === 0 ? (
-        <p>No pending leaves</p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {leaves.map((item) => (
-            <LeaveCard
-              key={item.id}
-              data={item}
-              showActions={true}
-              onDelete={handleRemove}
-              onApprove={handleApprove}
-              onReject={handleReject}
-            />
-          ))}
-        </div>
-      )}
+      <div style={styles.content}>
+        <h2 style={styles.title}>Pending Leaves</h2>
+
+        {loading ? (
+          <p style={{ color: "white" }}>Loading...</p>
+        ) : leaves.length === 0 ? (
+          <p style={{ color: "white" }}>No pending leaves</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {leaves.map((item) => (
+              <LeaveCard
+                key={item.id}
+                data={item}
+                showActions={true}
+                onDelete={handleRemove}
+                onApprove={handleApprove}
+                onReject={handleReject}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 export default PendingLeaves;
 
-/* ================= STYLES ================= */
+/* ================= STYLES ONLY (NO LOGIC) ================= */
 const styles = {
   page: {
-    padding: 20,
-    background: "#f5f5f5",
+    position: "relative",
     minHeight: "100vh",
+    overflow: "hidden",
+    padding: "20px",
+    background: "linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb)",
   },
+
+  content: {
+    position: "relative",
+    zIndex: 2,
+  },
+
   title: {
     marginBottom: 15,
-    color: "#1976d2",
+    color: "#fff",
+    fontSize: "22px",
+    fontWeight: "bold",
+  },
+
+  /* ===== SHAPES ===== */
+  shape1: {
+    position: "absolute",
+    width: 180,
+    height: 180,
+    borderRadius: "50%",
+    background: "#38bdf8",
+    top: "10%",
+    left: "5%",
+    opacity: 0.3,
+    animation: "float 6s ease-in-out infinite",
+  },
+
+  shape2: {
+    position: "absolute",
+    width: 220,
+    height: 220,
+    borderRadius: "50%",
+    background: "#a78bfa",
+    bottom: "10%",
+    right: "5%",
+    opacity: 0.3,
+    animation: "float 8s ease-in-out infinite",
+  },
+
+  shape3: {
+    position: "absolute",
+    width: 140,
+    height: 140,
+    borderRadius: "50%",
+    background: "#34d399",
+    top: "50%",
+    right: "30%",
+    opacity: 0.3,
+    animation: "float 7s ease-in-out infinite",
   },
 };

@@ -40,7 +40,13 @@ function AdminLayout() {
         />
 
         {/* CONTENT */}
-        <div className="flex-1 p-6 bg-gray-50">
+        <div
+          className="flex-1 p-6 bg-gray-50"
+          style={{
+            overflowX: "hidden",
+            maxWidth: "100%",
+          }}
+        >
           <Outlet />
         </div>
       </div>

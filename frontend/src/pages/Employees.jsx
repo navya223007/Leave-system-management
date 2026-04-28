@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import bgImage from "../assets/bgimage/emp.jpg";
 import { FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
 function Employees() {
@@ -18,6 +17,7 @@ function Employees() {
     }
   };
 
+  // DELETE
   const handleDelete = async (id) => {
     if (!id) {
       alert("Invalid ID");
@@ -25,10 +25,12 @@ function Employees() {
     }
 
     const confirmDelete = window.confirm("Are you sure you want to delete?");
+
     if (!confirmDelete) return;
 
     try {
       await axios.delete(`http://localhost:5000/employees/${id}`);
+
       alert("Deleted successfully");
       loadEmployees();
     } catch (err) {
@@ -43,149 +45,83 @@ function Employees() {
 
   return (
     <div style={styles.pageContainer}>
-      <div style={styles.overlay}></div>
+      {/* Animated Shapes */}
+      <div style={styles.shape1}></div>
+      <div style={styles.shape2}></div>
+      <div style={styles.shape3}></div>
 
-      <div style={styles.card}>
+      <div style={styles.content}>
         {/* HEADER */}
         <div style={styles.header}>
           <h2 style={styles.title}>Employee List</h2>
 
           <button
             onClick={() => navigate("/admin/create-employees")}
-            style={styles.createBtn}
+            className="btn btn-success"
           >
             + Create Employee
           </button>
         </div>
 
         {/* TABLE */}
-        <div className="w-full overflow-x-auto">
-          <table className="w-full bg-white border rounded-xl">
-            <thead className="bg-blue-500 text-white">
+        <div className="table-responsive" style={styles.tableBox}>
+          <table className="table table-bordered table-hover text-nowrap bg-white">
+            <thead className="table-primary">
               <tr>
-                <th className="px-4 py-3 border">Emp ID</th>
-                <th className="px-4 py-3 border">Name</th>
-                <th className="px-4 py-3 border">Email</th>
-                <th className="px-4 py-3 border">Role</th>
-                <th className="px-4 py-3 border">Department</th>
-                <th className="px-4 py-3 border">Sub Department</th>
-                <th className="px-4 py-3 border">Employee Type</th>
-                <th className="px-4 py-3 border">Actions</th>
+                <th>Emp ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Sub Department</th>
+                <th>Employee Type</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {employees.length > 0 ? (
                 employees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-gray-50 transition">
-                    <td className="px-4 py-3 border">{emp.emp_id}</td>
+                  <tr key={emp.id}>
+                    <td>{emp.emp_id}</td>
+                    <td>{emp.name}</td>
+                    <td>{emp.email}</td>
+                    <td>{emp.role}</td>
+                    <td>{emp.department}</td>
+                    <td>{emp.subDepartment}</td>
+                    <td>{emp.employeeType}</td>
 
-                    <td className="px-4 py-3 border">{emp.name}</td>
-
-                    <td className="px-4 py-3 border">{emp.email}</td>
-
-                    <td className="px-4 py-3 border">{emp.role}</td>
-
-                    <td className="px-4 py-3 border">{emp.department}</td>
-
-                    <td className="px-4 py-3 border">{emp.subDepartment}</td>
-
-                    <td className="px-4 py-3 border">{emp.employeeType}</td>
-
-                    {/* ACTIONS */}
-                    <td className="px-4 py-3 border">
-                      <div
-                        className="
-                        flex
-                        flex-col
-                        sm:flex-row
-                        sm:flex-nowrap
-                        gap-2
-                        whitespace-nowrap
-                      "
+                    <td>
+                      <button
+                        onClick={() =>
+                          navigate(`/admin/employees/view/${emp.id}`)
+                        }
+                        className="btn btn-sm btn-primary me-2"
                       >
-                        {/* VIEW */}
-                        <button
-                          title="View"
-                          onClick={() =>
-                            navigate(`/admin/employees/view/${emp.id}`)
-                          }
-                          className="
-                          group
-                          flex items-center
-                          justify-center
-                          gap-2
-                          w-full sm:w-auto
-                          px-3 py-2
-                          bg-sky-100 text-sky-600
-                          rounded-lg
-                          hover:bg-sky-200
-                          transition
-                        "
-                        >
-                          <FaEye />
+                        <FaEye />
+                      </button>
 
-                          <span className="hidden sm:inline group-hover:inline">
-                            View
-                          </span>
-                        </button>
+                      <button
+                        onClick={() =>
+                          navigate(`/admin/employees/edit/${emp.id}`)
+                        }
+                        className="btn btn-sm btn-warning me-2"
+                      >
+                        <FaEdit />
+                      </button>
 
-                        {/* EDIT */}
-                        <button
-                          title="Edit"
-                          onClick={() =>
-                            navigate(`/admin/employees/edit/${emp.id}`)
-                          }
-                          className="
-                          group
-                          flex items-center
-                          justify-center
-                          gap-2
-                          w-full sm:w-auto
-                          px-3 py-2
-                          bg-amber-100 text-amber-600
-                          rounded-lg
-                          hover:bg-amber-200
-                          transition
-                        "
-                        >
-                          <FaEdit />
-
-                          <span className="hidden sm:inline group-hover:inline">
-                            Edit
-                          </span>
-                        </button>
-
-                        {/* DELETE */}
-                        <button
-                          title="Delete"
-                          onClick={() => handleDelete(emp.id)}
-                          className="
-                          group
-                          flex items-center
-                          justify-center
-                          gap-2
-                          w-full sm:w-auto
-                          px-3 py-2
-                          bg-rose-100 text-rose-600
-                          rounded-lg
-                          hover:bg-rose-200
-                          transition
-                        "
-                        >
-                          <FaTrash />
-
-                          <span className="hidden sm:inline group-hover:inline">
-                            Delete
-                          </span>
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => handleDelete(emp.id)}
+                        className="btn btn-sm btn-danger"
+                      >
+                        <FaTrash />
+                      </button>
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="text-center py-6">
+                  <td colSpan="8" className="text-center">
                     No Employees Found
                   </td>
                 </tr>
@@ -195,10 +131,10 @@ function Employees() {
         </div>
 
         {/* BACK BUTTON */}
-        <div style={styles.backWrapper}>
+        <div className="mt-3">
           <button
             onClick={() => navigate("/admin/dashboard")}
-            style={styles.backBtn}
+            className="btn btn-secondary"
           >
             ← Back
           </button>
@@ -213,50 +149,25 @@ export default Employees;
 const styles = {
   pageContainer: {
     minHeight: "100vh",
-    backgroundImage: `url(${bgImage})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
     position: "relative",
+    overflow: "hidden",
 
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "flex-start",
+    background: "linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb)",
 
     padding: "20px",
-    boxSizing: "border-box",
-
-    overflowY: "auto",
   },
 
-  overlay: {
-    position: "absolute",
-    inset: 0,
-    background: "rgba(0,0,0,0.55)",
-    zIndex: 1,
-  },
-
-  card: {
+  content: {
     position: "relative",
     zIndex: 2,
-
-    width: "100%",
-    maxWidth: "1200px",
-
-    background: "rgba(255,255,255,0.15)",
-    backdropFilter: "blur(10px)",
-
-    borderRadius: "15px",
-    padding: "25px",
-
-    boxShadow: "0 8px 25px rgba(0,0,0,0.3)",
   },
 
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: "15px",
     flexWrap: "wrap",
-    marginBottom: "20px",
   },
 
   title: {
@@ -265,26 +176,46 @@ const styles = {
     fontWeight: "bold",
   },
 
-  createBtn: {
-    padding: "10px 18px",
-    background: "linear-gradient(45deg,#00c853,#64dd17)",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer",
-    fontWeight: "bold",
+  tableBox: {
+    background: "rgba(255,255,255,0.95)",
+    padding: "15px",
+    borderRadius: "12px",
+    boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
   },
 
-  backWrapper: {
-    marginTop: "20px",
+  shape1: {
+    position: "absolute",
+    width: "180px",
+    height: "180px",
+    background: "#38bdf8",
+    borderRadius: "50%",
+    top: "10%",
+    left: "5%",
+    opacity: 0.3,
+    animation: "float 6s ease-in-out infinite",
   },
 
-  backBtn: {
-    padding: "10px 15px",
-    background: "#1976d2",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer",
+  shape2: {
+    position: "absolute",
+    width: "220px",
+    height: "220px",
+    background: "#a78bfa",
+    borderRadius: "50%",
+    bottom: "10%",
+    right: "5%",
+    opacity: 0.3,
+    animation: "float 8s ease-in-out infinite",
+  },
+
+  shape3: {
+    position: "absolute",
+    width: "140px",
+    height: "140px",
+    background: "#34d399",
+    borderRadius: "50%",
+    top: "50%",
+    right: "25%",
+    opacity: 0.3,
+    animation: "float 7s ease-in-out infinite",
   },
 };

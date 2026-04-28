@@ -11,7 +11,11 @@ function ReportTable({ role }) {
   const [month, setMonth] = useState("all");
   const [status, setStatus] = useState("all");
 
-  // ================= FETCH EMPLOYEES (ADMIN ONLY) =================
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const reportsPerPage = 10;
+
+  // ================= FETCH EMPLOYEES =================
 
   const fetchEmployees = async () => {
     if (role === "admin") {
@@ -30,8 +34,6 @@ function ReportTable({ role }) {
     try {
       const empIdToSend = role === "employee" ? user.emp_id : empId;
 
-      console.log("Sending emp_id:", empIdToSend);
-
       const res = await axios.get("http://localhost:5000/api/leaves/report", {
         params: {
           role: role,
@@ -42,6 +44,7 @@ function ReportTable({ role }) {
       });
 
       setReports(res.data);
+      setCurrentPage(1);
     } catch (err) {
       console.log(err);
     }
@@ -55,121 +58,211 @@ function ReportTable({ role }) {
     fetchReports();
   }, [empId, month, status]);
 
+  // ================= PAGINATION =================
+
+  const indexOfLast = currentPage * reportsPerPage;
+  const indexOfFirst = indexOfLast - reportsPerPage;
+
+  const currentReports = reports.slice(indexOfFirst, indexOfLast);
+
+  const totalPages = Math.ceil(reports.length / reportsPerPage);
+
+  const nextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const prevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  // ================= STATUS STYLE =================
+
+  const getStatusClass = (status) => {
+    if (status === "approved") return "bg-green-600";
+
+    if (status === "rejected") return "bg-red-600";
+
+    return "bg-orange-500";
+  };
+
   return (
-    <div style={{ padding: 20 }}>
-      <h2>Reports</h2>
+    <div className="min-h-screen w-full bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 px-4 sm:px-6 lg:px-8 py-6">
+      {/* TITLE */}
 
-      {/* ================= DROPDOWNS ================= */}
+      <h2 className="text-white text-2xl font-bold mb-6">Reports</h2>
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          marginBottom: 20,
-        }}
-      >
-        {/* ADMIN ONLY — EMPLOYEE DROPDOWN */}
+      {/* FILTER CARD */}
 
-        {role === "admin" && (
-          <select value={empId} onChange={(e) => setEmpId(e.target.value)}>
-            <option value="all">All Employees</option>
+      <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* EMPLOYEE */}
 
-            {employees.map((emp) => (
-              <option key={emp.emp_id} value={emp.emp_id}>
-                {emp.name} ({emp.emp_id})
-              </option>
-            ))}
-          </select>
-        )}
+          {role === "admin" && (
+            <div>
+              <label className="font-semibold text-gray-700">Employee</label>
 
-        {/* MONTH DROPDOWN */}
+              <select
+                value={empId}
+                onChange={(e) => setEmpId(e.target.value)}
+                className="w-full mt-1 p-2 border rounded-lg"
+              >
+                <option value="all">All Employees</option>
 
-        <select value={month} onChange={(e) => setMonth(e.target.value)}>
-          <option value="all">All Months</option>
+                {employees.map((emp) => (
+                  <option key={emp.emp_id} value={emp.emp_id}>
+                    {emp.name} ({emp.emp_id})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          <option value="1">January</option>
-          <option value="2">February</option>
-          <option value="3">March</option>
-          <option value="4">April</option>
-          <option value="5">May</option>
-          <option value="6">June</option>
-          <option value="7">July</option>
-          <option value="8">August</option>
-          <option value="9">September</option>
-          <option value="10">October</option>
-          <option value="11">November</option>
-          <option value="12">December</option>
-        </select>
+          {/* MONTH */}
 
-        {/* STATUS DROPDOWN */}
+          <div>
+            <label className="font-semibold text-gray-700">Month</label>
 
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="all">All Status</option>
+            <select
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="w-full mt-1 p-2 border rounded-lg"
+            >
+              <option value="all">All Months</option>
 
-          <option value="pending">Pending</option>
+              {[...Array(12)].map((_, i) => (
+                <option key={i + 1} value={i + 1}>
+                  {new Date(0, i).toLocaleString("default", {
+                    month: "long",
+                  })}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <option value="approved">Approved</option>
+          {/* STATUS */}
 
-          <option value="rejected">Rejected</option>
-        </select>
+          <div>
+            <label className="font-semibold text-gray-700">Status</label>
+
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full mt-1 p-2 border rounded-lg"
+            >
+              <option value="all">All Status</option>
+
+              <option value="pending">Pending</option>
+
+              <option value="approved">Approved</option>
+
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
       </div>
 
-      {/* ================= TABLE ================= */}
+      {/* TABLE */}
 
-      <table border="1" cellPadding="10" width="100%">
-        <thead>
-          <tr>
-            <th>Emp ID</th>
-            <th>Name</th>
-            <th>Department</th>
-            <th>Leave Type</th>
-            <th>Applied Time</th>
-            <th>Reason</th>
-            <th>Date</th>
-            <th>Status</th>
-            <th>Accepted Time</th>
-            <th>Rejected Reason</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {reports.length === 0 ? (
+      <div className="w-full overflow-x-auto bg-white rounded-xl shadow-lg">
+        <table className="min-w-full border border-gray-200 text-sm whitespace-nowrap">
+          <thead className="bg-blue-600 text-white">
             <tr>
-              <td colSpan="10">No records found</td>
+              <th className="p-3 border">Emp ID</th>
+              <th className="p-3 border">Name</th>
+              <th className="p-3 border">Department</th>
+              <th className="p-3 border">Leave Type</th>
+              <th className="p-3 border">Applied Time</th>
+              <th className="p-3 border">Reason</th>
+              <th className="p-3 border">Date</th>
+              <th className="p-3 border">Status</th>
+              <th className="p-3 border">Accepted Time</th>
+              <th className="p-3 border">Rejected Reason</th>
             </tr>
-          ) : (
-            reports.map((r) => (
-              <tr key={r.id}>
-                <td>{r.emp_id}</td>
+          </thead>
 
-                <td>{r.name}</td>
-
-                <td>{r.department}</td>
-
-                <td>{r.leave_type}</td>
-
-                <td>
-                  {r.created_at ? new Date(r.created_at).toLocaleString() : "-"}
+          <tbody>
+            {currentReports.length === 0 ? (
+              <tr>
+                <td colSpan="10" className="text-center p-4">
+                  No records found
                 </td>
-
-                <td>{r.reason_text || r.reason_type}</td>
-
-                <td>{r.date ? new Date(r.date).toLocaleDateString() : "-"}</td>
-
-                <td>{r.status}</td>
-
-                <td>
-                  {r.status === "approved"
-                    ? new Date(r.created_at).toLocaleString()
-                    : "-"}
-                </td>
-
-                <td>{r.reject_reason || "-"}</td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              currentReports.map((r) => (
+                <tr key={r.id} className="hover:bg-gray-100">
+                  <td className="p-2 border">{r.emp_id}</td>
+
+                  <td className="p-2 border">{r.name}</td>
+
+                  <td className="p-2 border">{r.department}</td>
+
+                  <td className="p-2 border">{r.leave_type}</td>
+
+                  <td className="p-2 border">
+                    {r.created_at
+                      ? new Date(r.created_at).toLocaleString()
+                      : "-"}
+                  </td>
+
+                  <td className="p-2 border">
+                    {r.reason_text || r.reason_type}
+                  </td>
+
+                  <td className="p-2 border">
+                    {r.date ? new Date(r.date).toLocaleDateString() : "-"}
+                  </td>
+
+                  <td className="p-2 border">
+                    <span
+                      className={`text-white px-3 py-1 rounded font-bold ${getStatusClass(
+                        r.status,
+                      )}`}
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+
+                  <td className="p-2 border">
+                    {r.status === "approved"
+                      ? new Date(r.created_at).toLocaleString()
+                      : "-"}
+                  </td>
+
+                  <td className="p-2 border">{r.reject_reason || "-"}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* PAGINATION */}
+
+      <div className="flex flex-wrap justify-center items-center gap-4 mt-6 text-white font-semibold">
+        <button
+          onClick={prevPage}
+          disabled={currentPage === 1}
+          className="bg-white text-blue-700 px-4 py-2 rounded-lg shadow"
+        >
+          ⬅ Prev
+        </button>
+
+        <span>
+          Page {currentPage} of {totalPages}
+        </span>
+
+        <button
+          onClick={nextPage}
+          disabled={currentPage === totalPages}
+          className="bg-white text-blue-700 px-4 py-2 rounded-lg shadow"
+        >
+          Next ➡
+        </button>
+      </div>
     </div>
   );
 }
