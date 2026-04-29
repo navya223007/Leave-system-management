@@ -17,6 +17,9 @@ import EmployeeProfile from "./EmployeeProfile";
 import ApplyLeave from "./ApplyLeave";
 import AdminPageReport from "./AdminPageReport";
 import EmployeReport from "./EmployeReport";
+import AdminEmployeeStatus from "./AdminEmployeeStatus";
+import EmployeeDailyStatus from "./EmployeeDailyStatus";
+import EmployeeDailyStatusReport from "./EmployeeDailyStatusReport";
 
 function RouterPage() {
   return (
@@ -34,15 +37,26 @@ function RouterPage() {
         <Route path="employees/view/:id" element={<ViewEmployee />} />
         <Route path="leaves" element={<PendingLeaves />} />
         <Route path="admin-reports" element={<AdminPageReport />} />
+        <Route path="employee-status" element={<AdminEmployeeStatus />} />
       </Route>
 
       {/* ================= EMPLOYEE ================= */}
       <Route path="/employee" element={<EmployeeLayout />}>
         <Route index element={<EmployeeDashboard />} />
+
         <Route path="profile" element={<EmployeeProfile />} />
+
         <Route path="leave" element={<ApplyLeave />} />
 
         <Route path="employee-reports" element={<EmployeReport />} />
+
+        <Route path="daily-status" element={<EmployeeDailyStatus />} />
+
+        {/* FIXED */}
+        <Route
+          path="daily-status-report"
+          element={<EmployeeDailyStatusReport />}
+        />
       </Route>
 
       {/* fallback */}

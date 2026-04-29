@@ -146,7 +146,7 @@ function CreateEmployee() {
       navigate("/admin/employees");
     } catch (error) {
       console.log(error);
-      alert("Error saving employee");
+      alert(error.response?.data?.message || "Error saving employee");
     }
   };
 

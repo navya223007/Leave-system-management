@@ -61,16 +61,15 @@ app.post("/create-employees", (req, res) => {
     subDepartment,
   } = req.body;
 
-  // ✅ validation (IMPORTANT)
   if (!emp_id || !name || !email || !password) {
     return res.status(400).json({ message: "Required fields missing" });
   }
 
-  const sql =
+  const insertSql =
     "INSERT INTO users (emp_id, name, email, password, role, department, employeeType, subDepartment) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
   db.query(
-    sql,
+    insertSql,
     [
       emp_id,
       name,
@@ -84,16 +83,23 @@ app.post("/create-employees", (req, res) => {
     (err, result) => {
       if (err) {
         console.log(err);
-        return res
-          .status(500)
-          .json({ message: "Error creating employee", err });
+
+        // ✅ HANDLE DUPLICATE EMP_ID
+        if (err.code === "ER_DUP_ENTRY") {
+          return res.status(400).json({
+            message: "Employee ID already exists",
+          });
+        }
+
+        return res.status(500).json({
+          message: "Error creating employee",
+        });
       }
 
       res.json({ message: "Employee created successfully" });
     },
   );
 });
-
 app.get("/employees-reports", (req, res) => {
   const sql =
     "SELECT id, emp_id, name, email, role, department, subDepartment, employeeType FROM users";
@@ -391,6 +397,114 @@ app.get("/api/dashboard/admin-counts", (req, res) => {
     if (err) return res.status(500).json(err);
 
     res.json(result[0]);
+  });
+});
+
+app.post("/api/daily-status", (req, res) => {
+  const { emp_id, project_name, subtask } = req.body;
+
+  const sql = `
+    INSERT INTO daily_status
+    (
+      emp_id,
+      project_name,
+      subtask,
+      status_date,
+      status_month,
+      status_year
+    )
+    VALUES
+    (
+      ?,
+      ?,
+      ?,
+      CURDATE(),
+      MONTH(CURDATE()),
+      YEAR(CURDATE())
+    )
+  `;
+
+  db.query(sql, [emp_id, project_name, subtask], (err) => {
+    if (err) {
+      return res.status(500).json(err);
+    }
+
+    res.json({
+      message: "Status submitted successfully",
+    });
+  });
+});
+
+// ================= ADMIN DAILY STATUS REPORT =================
+
+app.get("/api/daily-status/report", (req, res) => {
+  const { emp_id, month } = req.query;
+
+  let sql = `
+    SELECT 
+      d.id,
+      d.emp_id,
+      u.name,
+      u.department,
+      d.project_name,
+      d.subtask,
+      d.status_date,
+      d.status_month,
+      d.status_year
+    FROM daily_status d
+    LEFT JOIN users u 
+      ON d.emp_id = u.emp_id
+    WHERE 1=1
+  `;
+
+  const params = [];
+
+  // Filter by employee
+
+  if (emp_id && emp_id !== "all") {
+    sql += " AND d.emp_id = ?";
+    params.push(emp_id);
+  }
+
+  // Filter by month
+
+  if (month && month !== "all") {
+    sql += " AND d.status_month = ?";
+    params.push(month);
+  }
+
+  sql += " ORDER BY d.status_date DESC";
+
+  db.query(sql, params, (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json({
+        message: "Failed to fetch daily status",
+      });
+    }
+
+    res.json(result);
+  });
+});
+//  employe edit sttaus
+
+app.put("/api/daily-status/update/:id", (req, res) => {
+  const id = req.params.id;
+  const { project_name, subtask } = req.body;
+
+  const sql = `
+    UPDATE daily_status
+    SET project_name = ?,
+        subtask = ?
+    WHERE id = ?
+  `;
+
+  db.query(sql, [project_name, subtask, id], (err) => {
+    if (err) return res.status(500).json(err);
+
+    res.json({
+      message: "Status updated successfully",
+    });
   });
 });
 
