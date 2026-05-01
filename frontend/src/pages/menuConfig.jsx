@@ -5,7 +5,6 @@ import {
   FaClock,
   FaFileAlt,
   FaUser,
-  FaSignOutAlt,
   FaTasks, // NEW
   FaEye, // NEW
 } from "react-icons/fa";
@@ -33,7 +32,7 @@ export const adminMenu = [
     icon: FaClock,
   },
   {
-    label: "Reports",
+    label: "leaves Reports",
     path: "/admin/admin-reports",
     icon: FaFileAlt,
   },

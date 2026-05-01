@@ -3,7 +3,7 @@ import ReportTable from "./ReportTable";
 
 function AdminPageReport() {
   return (
-    <div>
+    <div className="container-fluid py-3">
       <ReportTable role="admin" />
     </div>
   );

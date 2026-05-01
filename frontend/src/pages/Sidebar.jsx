@@ -1,65 +1,27 @@
-import { useNavigate } from "react-router-dom";
+import React from "react";
+import { NavLink } from "react-router-dom";
 
-function Sidebar({ menuItems, isOpen, closeSidebar }) {
-  const navigate = useNavigate();
-
+function Sidebar({ menuItems, isOpen }) {
   return (
-    <div
-      className={`
-        bg-gray-800
-        text-gray-100
-        w-64
-        p-5
+    <div className="p-2 text-white">
+      {menuItems.map((item, index) => {
+        const Icon = item.icon;
 
-        fixed
-        md:static
-
-        top-14
-        left-0
-        h-[calc(100vh-56px)]
-
-        z-40
-        shadow-lg
-
-        transform
-        transition-transform
-        duration-300
-
-        ${isOpen ? "translate-x-0" : "-translate-x-full"}
-        md:translate-x-0
-      `}
-    >
-      <ul className="space-y-2">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <li
-              key={item.path}
-              onClick={() => {
-                navigate(item.path);
-                closeSidebar();
-              }}
-              className="
-  flex
-  items-center
-  gap-3
-  p-3
-  rounded
-  cursor-pointer
-  transition-colors
-  duration-200
-
-  hover:bg-blue-100
-  hover:text-gray-900
-"
-            >
-              <Icon />
-              {item.label}
-            </li>
-          );
-        })}
-      </ul>
+        return (
+          <NavLink
+            key={index}
+            to={item.path}
+            className={({ isActive }) =>
+              `d-flex align-items-center p-2 mb-2 text-decoration-none text-white rounded ${
+                isActive ? "bg-primary" : ""
+              }`
+            }
+          >
+            <Icon />
+            {isOpen && <span className="ms-3">{item.label}</span>}
+          </NavLink>
+        );
+      })}
     </div>
   );
 }

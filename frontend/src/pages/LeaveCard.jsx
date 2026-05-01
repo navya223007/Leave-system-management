@@ -1,26 +1,72 @@
 import React from "react";
 import axios from "axios";
-import { FaEdit } from "react-icons/fa";
+import { FaEdit, FaEye } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
 function LeaveCard({ data = {}, onDelete, showActions = false }) {
   const navigate = useNavigate();
 
   const id = data.id;
+  const status = data.status || "pending";
+
   const empId = data.emp_id || "N/A";
   const name = data.name || "N/A";
   const department = data.department || "N/A";
 
-  const getLeaveTypeLabel = (type) => {
-    switch (type) {
-      case "half":
-        return "Half Day";
-      case "full":
-        return "Full Day";
-      case "multi":
-        return "Multiple Days";
-      default:
-        return "N/A";
+  // ================= EDIT =================
+  const handleEdit = () => {
+    navigate("/employee/leave", { state: { leave: data } });
+  };
+
+  // ================= VIEW =================
+  const handleView = () => {
+    navigate("/employee/leave/view", { state: { leave: data } });
+  };
+
+  // ================= MARK AS VIEW =================
+  const handleMarkRead = async () => {
+    try {
+      await axios.put(`http://localhost:5000/api/leaves/mark-read/${id}`);
+      onDelete?.(id); // refresh
+    } catch (err) {
+      console.log(err.message);
+    }
+  };
+
+  // ================= APPROVE =================
+  const handleApprove = async () => {
+    try {
+      await axios.put(`http://localhost:5000/api/leaves/approve/${id}`);
+      onDelete?.(id);
+    } catch (err) {
+      console.log(err.message);
+    }
+  };
+
+  // ================= REJECT =================
+  const handleReject = async () => {
+    const reason = prompt("Enter reject reason:");
+    if (!reason) return;
+
+    try {
+      await axios.put(`http://localhost:5000/api/leaves/reject/${id}`, {
+        reason,
+      });
+      onDelete?.(id);
+    } catch (err) {
+      console.log(err.message);
+    }
+  };
+
+  // ================= SAFE DATES =================
+  const getDates = () => {
+    if (!data.selected_dates) return [];
+    if (Array.isArray(data.selected_dates)) return data.selected_dates;
+
+    try {
+      return JSON.parse(data.selected_dates);
+    } catch {
+      return [];
     }
   };
 
@@ -37,76 +83,22 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
       : data.reason_type;
   };
 
-  const getDates = () => {
-    if (!data.selected_dates) return [];
-    if (Array.isArray(data.selected_dates)) return data.selected_dates;
-
-    try {
-      return JSON.parse(data.selected_dates);
-    } catch {
-      return [];
-    }
-  };
-
-  const handleEdit = () => {
-    navigate("/employee/leave", {
-      state: { leave: data },
-    });
-  };
-
-  const handleApprove = async () => {
-    try {
-      await axios.put(`http://localhost:5000/api/leaves/approve/${id}`);
-      onDelete?.(id);
-    } catch (err) {
-      console.log(err.message);
-    }
-  };
-
-  const handleReject = async () => {
-    const reason = prompt("Enter reject reason:");
-    if (!reason) return;
-
-    try {
-      await axios.put(`http://localhost:5000/api/leaves/reject/${id}`, {
-        reason,
-      });
-      onDelete?.(id);
-    } catch (err) {
-      console.log(err.message);
-    }
-  };
-
-  const handleMarkRead = async () => {
-    try {
-      await axios.put(`http://localhost:5000/api/leaves/mark-read/${id}`);
-      onDelete?.(id);
-    } catch (err) {
-      console.log(err.message);
-    }
+  const getLeaveTypeLabel = (type) => {
+    if (type === "half") return "Half Day";
+    if (type === "full") return "Full Day";
+    if (type === "multi") return "Multiple Days";
+    return "N/A";
   };
 
   return (
-    <div
-      className="
-        w-full
-        rounded-2xl
-        p-5 sm:p-6 md:p-6
-        bg-gradient-to-br from-white via-gray-50 to-gray-100
-        shadow-md
-        hover:shadow-2xl
-        transition-all duration-300
-        border border-gray-200
-        break-words
-      "
-    >
-      {/* TITLE */}
-      <h3 className="text-blue-700 font-extrabold text-xl sm:text-2xl md:text-2xl mb-4">
+    <div className="card shadow-lg border-0 mb-3 rounded-4">
+      {/* HEADER */}
+      <div className="card-header bg-primary text-white fw-bold">
         {getLeaveTypeLabel(data.leave_type)}
-      </h3>
+      </div>
 
-      {/* INFO */}
-      <div className="space-y-2 text-sm sm:text-base md:text-[16px] text-gray-700 leading-relaxed">
+      {/* BODY */}
+      <div className="card-body">
         <p>
           <b>Emp ID:</b> {empId}
         </p>
@@ -116,92 +108,78 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
         <p>
           <b>Department:</b> {department}
         </p>
+
         <p>
           <b>Applied:</b> {formatDate(data.created_at)}
         </p>
+
         <p>
           <b>Reason:</b> {getReason()}
         </p>
 
         {data.date && (
           <p>
-            <b>Date:</b> {data.date} {data.session ? `(${data.session})` : ""}
+            <b>Date:</b> {data.date} {data.session && `(${data.session})`}
           </p>
         )}
 
         {getDates().length > 0 && (
-          <p className="break-words">
+          <p>
             <b>Dates:</b> {getDates().join(", ")}
           </p>
         )}
 
+        {/* STATUS */}
         <p>
           <b>Status:</b>{" "}
           <span
-            className="font-bold px-3 py-1 rounded-md text-sm sm:text-base"
-            style={{
-              background:
-                data.status === "approved"
-                  ? "#dcfce7"
-                  : data.status === "rejected"
-                    ? "#fee2e2"
-                    : "#ffedd5",
-              color:
-                data.status === "approved"
-                  ? "#16a34a"
-                  : data.status === "rejected"
-                    ? "#dc2626"
-                    : "#f97316",
-            }}
+            className={`badge px-3 py-2 ${
+              status === "approved"
+                ? "bg-success"
+                : status === "rejected"
+                  ? "bg-danger"
+                  : "bg-warning text-dark"
+            }`}
           >
-            {data.status || "pending"}
+            {status}
           </span>
         </p>
 
-        {data.status === "rejected" && data.reject_reason && (
-          <p className="text-red-500 text-sm sm:text-base">
+        {status === "rejected" && data.reject_reason && (
+          <p className="text-danger">
             <b>Reject:</b> {data.reject_reason}
           </p>
         )}
       </div>
 
-      {/* BUTTONS */}
-      <div className="mt-5 flex flex-wrap gap-3">
-        {/* EDIT */}
-        {!showActions && data.status === "pending" && (
-          <button
-            onClick={handleEdit}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
-          >
+      {/* ACTIONS */}
+      {/* ================= ACTIONS ================= */}
+      <div className="card-footer bg-white d-flex flex-wrap gap-2">
+        {/* ================= EMPLOYEE EDIT (ONLY PENDING) ================= */}
+        {!showActions && status === "pending" && (
+          <button onClick={handleEdit} className="btn btn-primary btn-sm">
             <FaEdit /> Edit
           </button>
         )}
 
-        {/* ADMIN ACTIONS */}
-        {showActions && data.status === "pending" && (
+        {/* ================= AFTER ADMIN RESPONSE ================= */}
+        {!showActions && status !== "pending" && !data.employee_checked && (
+          <button onClick={handleMarkRead} className="btn btn-success btn-sm">
+            Mark as View
+          </button>
+        )}
+
+        {/* ================= ADMIN ACTIONS ONLY ================= */}
+        {showActions && status === "pending" && (
           <>
-            <button
-              onClick={handleApprove}
-              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
-            >
+            <button onClick={handleApprove} className="btn btn-success btn-sm">
               Approve
             </button>
 
-            <button
-              onClick={handleReject}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm sm:text-base transition"
-            >
+            <button onClick={handleReject} className="btn btn-danger btn-sm">
               Reject
             </button>
           </>
-        )}
-
-        {/* MARK READ */}
-        {!showActions && data.status !== "pending" && (
-          <label className="text-sm sm:text-base flex items-center gap-2 text-gray-600">
-            <input type="checkbox" onChange={handleMarkRead} />
-            Mark as read
-          </label>
         )}
       </div>
     </div>

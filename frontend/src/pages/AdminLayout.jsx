@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
 import Navbar from "./Navbar";
@@ -8,8 +8,25 @@ import { adminMenu } from "./menuConfig";
 function AdminLayout() {
   const navigate = useNavigate();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
+  const user = JSON.parse(localStorage.getItem("user"));
+
+  // ================= SCREEN DETECT =================
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // ================= TOGGLE =================
   const toggleSidebar = () => {
     setIsOpen(!isOpen);
   };
@@ -20,35 +37,54 @@ function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* NAVBAR */}
+    <div className={darkMode ? "bg-dark text-white" : "bg-light text-dark"}>
+      {/* ================= NAVBAR ================= */}
       <Navbar
-        isOpen={isOpen}
         toggleSidebar={toggleSidebar}
-        title="Admin Panel"
+        isOpen={isOpen}
+        user={user}
+        darkMode={darkMode}
+        toggleTheme={() => setDarkMode(!darkMode)}
         onLogout={handleLogout}
-        user={null}
       />
 
-      {/* BODY */}
-      <div className="flex flex-1 pt-14">
-        {/* SIDEBAR */}
-        <Sidebar
-          menuItems={adminMenu}
-          isOpen={isOpen}
-          closeSidebar={() => setIsOpen(false)}
-        />
-
-        {/* CONTENT */}
+      {/* ================= BODY ================= */}
+      <div className="d-flex" style={{ paddingTop: "56px" }}>
+        {/* ================= SIDEBAR ================= */}
         <div
-          className="flex-1 p-6 bg-gray-50"
           style={{
+            position: "fixed",
+            top: "56px",
+            left: 0,
+            height: "calc(100vh - 56px)",
+            width: isOpen ? "240px" : "70px",
+            background: "#212529",
+            transition: "0.3s",
+            overflowY: "auto",
             overflowX: "hidden",
-            maxWidth: "100%",
+            zIndex: 1050,
+
+            // ⭐ MOBILE FIX (HIDE WHEN CLOSED)
+            display: isMobile && !isOpen ? "none" : "block",
+          }}
+        >
+          <Sidebar menuItems={adminMenu} isOpen={isOpen} />
+        </div>
+        <div
+          style={{
+            marginLeft: isMobile ? "0px" : isOpen ? "240px" : "70px",
+            width: "100%",
+            minHeight: "calc(100vh - 56px)",
+
+            // ✔ THIS IS YOUR REQUIRED STYLE
+            background: darkMode ? "#121212" : "#f4f6f9",
+
+            transition: "0.3s",
+            padding: "20px",
           }}
         >
           <Outlet />
-        </div>
+        </div>{" "}
       </div>
     </div>
   );

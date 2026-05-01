@@ -8,7 +8,6 @@ function AdminDashboard() {
     rejected: 0,
   });
 
-  // FETCH COUNTS
   const fetchCounts = async () => {
     try {
       const res = await axios.get(
@@ -28,105 +27,45 @@ function AdminDashboard() {
   useEffect(() => {
     fetchCounts();
   }, []);
-
   return (
-    <>
-      <div style={styles.container}>
-        <h2 style={styles.title}>Admin Dashboard</h2>
+    <div className="container-fluid p-3" style={{ minHeight: "100%" }}>
+      {/* TITLE */}
+      <div className="mb-4">
+        <h3 className="fw-bold">Admin Dashboard</h3>
+        <p className="text-muted mb-0">Welcome to management panel</p>
+      </div>
 
-        <div className="dashboard-grid">
-          <div className="card pending">
-            <h3>Pending</h3>
-            <h1>{data.pending}</h1>
+      {/* CARDS */}
+      <div className="row g-3">
+        <div className="col-12 col-md-4">
+          <div className="card shadow-sm border-0 bg-warning bg-opacity-25 h-100">
+            <div className="card-body text-center">
+              <h5>Pending</h5>
+              <h1 className="fw-bold text-warning">{data.pending}</h1>
+            </div>
           </div>
+        </div>
 
-          <div className="card approved">
-            <h3>Approved</h3>
-            <h1>{data.approved}</h1>
+        <div className="col-12 col-md-4">
+          <div className="card shadow-sm border-0 bg-success bg-opacity-25 h-100">
+            <div className="card-body text-center">
+              <h5>Approved</h5>
+              <h1 className="fw-bold text-success">{data.approved}</h1>
+            </div>
           </div>
+        </div>
 
-          <div className="card rejected">
-            <h3>Rejected</h3>
-            <h1>{data.rejected}</h1>
+        <div className="col-12 col-md-4">
+          <div className="card shadow-sm border-0 bg-danger bg-opacity-25 h-100">
+            <div className="card-body text-center">
+              <h5>Rejected</h5>
+              <h1 className="fw-bold text-danger">{data.rejected}</h1>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Responsive CSS */}
-
-      <style>{`
-
-        .dashboard-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-        }
-
-        .card {
-          padding: 25px;
-          border-radius: 12px;
-          text-align: center;
-          box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-          transition: 0.3s;
-        }
-
-        .card:hover {
-          transform: translateY(-5px);
-        }
-
-        .pending {
-          background: #fff3cd;
-        }
-
-        .approved {
-          background: #d1e7dd;
-        }
-
-        .rejected {
-          background: #f8d7da;
-        }
-
-        /* Tablet */
-
-        @media (max-width: 992px) {
-          .dashboard-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-        }
-
-        /* Mobile */
-
-        @media (max-width: 576px) {
-          .dashboard-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .card h1 {
-            font-size: 28px;
-          }
-
-          .card h3 {
-            font-size: 16px;
-          }
-        }
-
-      `}</style>
-    </>
+    </div>
   );
 }
 
 export default AdminDashboard;
-
-const styles = {
-  container: {
-    padding: "20px",
-    minHeight: "100vh",
-    background: "#f4f6f9",
-  },
-
-  title: {
-    marginBottom: "20px",
-    fontSize: "24px",
-    fontWeight: "bold",
-  },
-};

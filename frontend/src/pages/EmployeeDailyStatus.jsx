@@ -7,8 +7,6 @@ function EmployeeDailyStatus() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(true);
 
-  // ================= FETCH EMPLOYEE =================
-
   useEffect(() => {
     fetchEmployee();
   }, []);
@@ -16,33 +14,20 @@ function EmployeeDailyStatus() {
   const fetchEmployee = async () => {
     try {
       const user = JSON.parse(localStorage.getItem("user"));
-
-      console.log("Logged user:", user);
-
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      // ✅ FIXED API URL (IMPORTANT)
+      if (!user) return setLoading(false);
 
       const res = await axios.get(`http://localhost:5000/employees/${user.id}`);
-
-      console.log("Employee data:", res.data);
-
       setEmployee(res.data);
       setLoading(false);
     } catch (err) {
-      console.log("Fetch employee error:", err);
+      console.log(err);
       setLoading(false);
     }
   };
 
-  // ================= SUBMIT STATUS =================
-
   const submitStatus = async () => {
     try {
-      if (!projectName.trim() || !description.trim()) {
+      if (!projectName || !description) {
         alert("Please fill all fields");
         return;
       }
@@ -53,93 +38,84 @@ function EmployeeDailyStatus() {
         subtask: description,
       });
 
-      alert("Daily status submitted successfully");
-
+      alert("Submitted successfully");
       setProjectName("");
       setDescription("");
     } catch (err) {
       console.log(err);
-
-      if (err.response && err.response.data.message) {
-        alert(err.response.data.message);
-      } else {
-        alert("Error submitting status");
-      }
     }
   };
 
   if (loading) {
     return (
-      <div className="p-6">
-        <h2 className="text-lg font-semibold">Loading employee details...</h2>
+      <div className="min-h-screen flex items-center justify-center text-gray-500 dark:text-gray-300">
+        Loading employee details...
       </div>
     );
   }
 
   return (
-    <div className="p-6 bg-white rounded shadow max-w-3xl mx-auto">
-      {/* ================= TITLE ================= */}
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-gray-100 via-white to-gray-200 dark:from-gray-900 dark:via-black dark:to-gray-800">
+      {/* ================= GLASS CARD ================= */}
+      <div className="w-full max-w-3xl backdrop-blur-2xl bg-white/20 dark:bg-black/40 border border-white/20 shadow-2xl rounded-3xl p-8 text-gray-900 dark:text-white">
+        {/* TITLE */}
+        <h2 className="text-3xl font-bold text-center text-blue-600 dark:text-blue-400 mb-6">
+          Daily Status Update
+        </h2>
 
-      <h2 className="text-2xl font-bold mb-6 text-blue-700">
-        Daily Status Update
-      </h2>
+        {/* EMPLOYEE INFO */}
+        <div className="mb-8 flex flex-wrap justify-between gap-4 text-sm md:text-base bg-white/30 dark:bg-black/30 p-4 rounded-2xl border border-white/20">
+          <div>
+            <b>Name:</b> {employee.name || "N/A"}
+          </div>
+          <div>
+            <b>ID:</b> {employee.emp_id || "N/A"}
+          </div>
+          <div>
+            <b>Dept:</b> {employee.department || "N/A"}
+          </div>
+        </div>
 
-      {/* ================= EMPLOYEE DETAILS ================= */}
+        {/* FORM */}
+        <div className="space-y-6">
+          {/* PROJECT NAME */}
+          <div>
+            <label className="block mb-2 font-semibold text-gray-700 dark:text-gray-300">
+              Project Name
+            </label>
 
-      <div className="mb-6 p-4 bg-gray-100 rounded border">
-        <h3 className="font-semibold mb-3 text-gray-700">Employee Details</h3>
+            <input
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              className="w-full p-4 rounded-xl bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter project name"
+            />
+          </div>
 
-        <p className="mb-2">
-          Name :<b className="ml-2 text-blue-600">{employee.name || "N/A"}</b>
-        </p>
+          {/* DESCRIPTION */}
+          <div>
+            <label className="block mb-2 font-semibold text-gray-700 dark:text-gray-300">
+              Description
+            </label>
 
-        <p className="mb-2">
-          Employee ID :
-          <b className="ml-2 text-blue-600">{employee.emp_id || "N/A"}</b>
-        </p>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows="10"
+              className="w-full p-4 rounded-xl bg-white/40 dark:bg-black/40 border border-gray-300 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y max-h-[250px] overflow-auto"
+              placeholder="Write detailed work description..."
+            />
+          </div>
 
-        <p>
-          Department :
-          <b className="ml-2 text-blue-600">{employee.department || "N/A"}</b>
-        </p>
+          {/* BUTTON */}
+          <button
+            onClick={submitStatus}
+            className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg transition"
+          >
+            Submit Status
+          </button>
+        </div>
       </div>
-
-      {/* ================= PROJECT NAME ================= */}
-
-      <div className="mb-4">
-        <label className="block mb-1 font-medium">Project Name</label>
-
-        <input
-          type="text"
-          value={projectName}
-          onChange={(e) => setProjectName(e.target.value)}
-          className="w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Enter project name"
-        />
-      </div>
-
-      {/* ================= DESCRIPTION ================= */}
-
-      <div className="mb-6">
-        <label className="block mb-1 font-medium">Description</label>
-
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows="4"
-          className="w-full border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Enter work description"
-        />
-      </div>
-
-      {/* ================= BUTTON ================= */}
-
-      <button
-        onClick={submitStatus}
-        className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition"
-      >
-        Submit Daily Status
-      </button>
     </div>
   );
 }

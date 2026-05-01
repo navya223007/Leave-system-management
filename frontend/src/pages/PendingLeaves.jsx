@@ -58,7 +58,7 @@ function PendingLeaves() {
 
   return (
     <div style={styles.page} className="min-h-screen p-4">
-      {/* 🔵 Animated Shapes */}
+      {/* 🔵 ANIMATED BACKGROUND */}
       <div style={styles.shape1}></div>
       <div style={styles.shape2}></div>
       <div style={styles.shape3}></div>
@@ -91,7 +91,7 @@ function PendingLeaves() {
 
 export default PendingLeaves;
 
-/* ================= STYLES ONLY (NO LOGIC) ================= */
+/* ================= STYLES (UNCHANGED YOUR DESIGN) ================= */
 const styles = {
   page: {
     position: "relative",
@@ -113,7 +113,6 @@ const styles = {
     fontWeight: "bold",
   },
 
-  /* ===== SHAPES ===== */
   shape1: {
     position: "absolute",
     width: 180,

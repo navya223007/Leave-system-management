@@ -1,75 +1,59 @@
-import { FaBars, FaTimes } from "react-icons/fa";
+import React from "react";
+import {
+  FaBars,
+  FaMoon,
+  FaSun,
+  FaSignOutAlt,
+  FaUserCircle,
+} from "react-icons/fa";
 
-function Navbar({
-  isOpen,
-  toggleSidebar,
-  title,
-  onLogout,
-  user, // 👈 ADD THIS
-}) {
+function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
   return (
-    <div
-      className="
-        flex
-        items-center
-        justify-between
-        px-5
-        h-14
-        shadow
-        bg-blue-500
-        text-white
-        fixed
-        top-0
-        left-0
-        right-0
-        z-50
-      "
-    >
-      {/* LEFT */}
-      <div className="flex items-center gap-3">
-        <button onClick={toggleSidebar} className="text-xl md:hidden">
-          {isOpen ? <FaTimes /> : <FaBars />}
+    <nav className="navbar navbar-expand-lg navbar-dark bg-primary px-3 fixed-top shadow">
+      {/* ================= LEFT SIDE ================= */}
+      <div className="d-flex align-items-center gap-3">
+        {/* Sidebar Toggle */}
+        <button className="btn btn-light btn-sm" onClick={toggleSidebar}>
+          <FaBars />
         </button>
 
-        {/* TITLE */}
-        <h2 className="text-lg font-semibold">{title}</h2>
-      </div>
+        {/* Welcome Text */}
+        <div className="text-white">
+          <div className="fw-bold">
+            Welcome {user?.role === "admin" ? "Admin Panel" : "Employee Panel"}
+          </div>
 
-      {/* CENTER (ONLY FOR EMPLOYEE) */}
-      {user && (
-        <div className="flex items-center gap-3">
-          <img
-            src={
-              user?.profileImage ||
-              "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
-            }
-            className="w-9 h-9 rounded-full border-2 border-white"
-          />
+          <div className="small text-light">Leave Management System</div>
+        </div>
 
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">Welcome {user?.name}</p>
+        {/* USER INFO */}
+        <div className="d-flex align-items-center gap-2 ms-3">
+          <FaUserCircle size={28} className="text-white" />
 
-            <p className="text-xs opacity-90">ID: {user?.emp_id}</p>
+          <div className="text-white small">
+            <div className="fw-semibold">{user?.name}</div>
+            <div>Emp ID: {user?.emp_id || "N/A"}</div>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* RIGHT */}
-      <button
-        onClick={onLogout}
-        className="
-          bg-white
-          text-blue-600
-          px-4
-          py-1
-          rounded
-          hover:bg-gray-100
-          transition
-        "
-      >
-        Logout
-      </button>
-    </div>
+      {/* ================= RIGHT SIDE ================= */}
+      <div className="ms-auto d-flex align-items-center gap-3">
+        {/* DARK MODE */}
+        <button className="btn btn-light btn-sm" onClick={toggleTheme}>
+          {darkMode ? <FaSun /> : <FaMoon />}
+        </button>
+
+        {/* LOGOUT */}
+        <button
+          className="btn btn-danger btn-sm d-flex align-items-center gap-1"
+          onClick={onLogout}
+        >
+          <FaSignOutAlt />
+          Logout
+        </button>
+      </div>
+    </nav>
   );
 }
 

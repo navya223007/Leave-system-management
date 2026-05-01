@@ -33,7 +33,6 @@ export default function ApplyLeave() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // ================= EDIT MODE LOAD =================
   useEffect(() => {
     if (!editData) return;
 
@@ -58,45 +57,14 @@ export default function ApplyLeave() {
     }
   }, [editData]);
 
-  // ================= RESET ONLY ON USER CHANGE =================
-  useEffect(() => {
-    if (!isEdit) {
-      setDate(null);
-      setSession("");
-      setSelectedDates([]);
-    }
-  }, [leaveType]);
-
-  useEffect(() => {
-    if (!isEdit && leaveType === "full") {
-      setDate(null);
-    }
-  }, [subType]);
-
-  // ================= VALIDATION =================
-  const validate = () => {
-    if (!leaveType) return "Select leave type";
-
-    if (leaveType === "half") {
-      if (!date) return "Select date";
-      if (!session) return "Select Morning or Afternoon";
-    }
-
-    if (leaveType === "full") {
-      if (subType === "single" && !date) return "Select single date";
-
-      if (subType === "multi" && selectedDates.length === 0)
-        return "Select at least one date";
-    }
-
-    if (!reasonType) return "Select reason";
-
-    if (reasonType === "other" && !reasonText) return "Enter reason text";
-
-    return null;
+  const formatLocalDate = (d) => {
+    if (!d) return "";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const da = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${da}`;
   };
 
-  // ================= MULTI DATE =================
   const addMultiDate = (d) => {
     const val = formatLocalDate(d);
     if (!selectedDates.includes(val)) {
@@ -107,15 +75,27 @@ export default function ApplyLeave() {
   const removeDate = (d) => {
     setSelectedDates(selectedDates.filter((x) => x !== d));
   };
-  const formatLocalDate = (d) => {
-    if (!d) return "";
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+
+  const validate = () => {
+    if (!leaveType) return "Select leave type";
+
+    if (leaveType === "half") {
+      if (!date) return "Select date";
+      if (!session) return "Select session";
+    }
+
+    if (leaveType === "full") {
+      if (subType === "single" && !date) return "Select date";
+      if (subType === "multi" && selectedDates.length === 0)
+        return "Select at least one date";
+    }
+
+    if (!reasonType) return "Select reason";
+    if (reasonType === "other" && !reasonText) return "Enter reason";
+
+    return null;
   };
 
-  // ================= SUBMIT =================
   const submit = async () => {
     const err = validate();
     if (err) return setError(err);
@@ -146,7 +126,7 @@ export default function ApplyLeave() {
 
       alert(res.data.message);
       navigate("/employee");
-    } catch (err) {
+    } catch {
       setError("Submit failed");
     }
 
@@ -154,194 +134,225 @@ export default function ApplyLeave() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 to-purple-100 p-4">
-      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl p-6">
-        <h2 className="text-2xl font-bold text-center text-blue-700 mb-4">
-          {isEdit ? "Edit Leave" : "Apply Leave"}
-        </h2>
+    <div className="glass-bg py-4">
+      <div className="container">
+        <div className="row justify-content-center">
+          <div className="col-lg-6 col-md-8 col-12">
+            {/* GLASS CARD */}
+            <div className="glass-card p-4">
+              <h4 className="text-center text-white fw-bold mb-3">
+                {isEdit ? "Edit Leave" : "Apply Leave"}
+              </h4>
 
-        {error && <p className="text-red-500 text-center">{error}</p>}
+              {error && (
+                <div className="alert alert-danger py-2 text-center">
+                  {error}
+                </div>
+              )}
 
-        {/* EMP INFO */}
-        <div className="bg-blue-50 p-3 rounded mb-4 text-center">
-          {employee.name} | {employee.emp_id}
-        </div>
-
-        {/* LEAVE TYPE */}
-        <div className="flex gap-4 mb-4">
-          <label>
-            <input
-              type="radio"
-              checked={leaveType === "half"}
-              onChange={() => setLeaveType("half")}
-            />{" "}
-            Half Day
-          </label>
-
-          <label>
-            <input
-              type="radio"
-              checked={leaveType === "full"}
-              onChange={() => setLeaveType("full")}
-            />{" "}
-            Full Day
-          </label>
-        </div>
-
-        {/* HALF */}
-        {leaveType === "half" && (
-          <div className="mb-4 space-y-3">
-            <button
-              onClick={() => halfRef.current.setOpen(true)}
-              className="p-3 bg-blue-500 text-white rounded-lg"
-            >
-              <FaCalendarAlt />
-            </button>
-
-            {date && (
-              <div className="flex items-center gap-2 bg-blue-100 px-3 py-1 rounded-full">
-                {formatLocalDate(date)}
-                <FaTrash onClick={() => setDate(null)} />
+              <div className="emp-box mb-3 text-center">
+                {employee.name} | {employee.emp_id}
               </div>
-            )}
 
-            <DatePicker
-              ref={halfRef}
-              selected={date}
-              onChange={(d) => setDate(d)}
-              minDate={today}
-              className="hidden"
-            />
+              {/* LEAVE TYPE */}
+              <div className="mb-3 text-white">
+                <label className="form-label">Leave Type</label>
+                <div className="d-flex gap-4 flex-wrap">
+                  <label>
+                    <input
+                      type="radio"
+                      checked={leaveType === "half"}
+                      onChange={() => setLeaveType("half")}
+                    />{" "}
+                    Half Day
+                  </label>
 
-            {/* SESSION */}
-            <div className="flex gap-4">
-              <label>
-                <input
-                  type="radio"
-                  checked={session === "morning"}
-                  onChange={() => setSession("morning")}
-                />{" "}
-                Morning
-              </label>
+                  <label>
+                    <input
+                      type="radio"
+                      checked={leaveType === "full"}
+                      onChange={() => setLeaveType("full")}
+                    />{" "}
+                    Full Day
+                  </label>
+                </div>
+              </div>
 
-              <label>
-                <input
-                  type="radio"
-                  checked={session === "afternoon"}
-                  onChange={() => setSession("afternoon")}
-                />{" "}
-                Afternoon
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* FULL */}
-        {leaveType === "full" && (
-          <div>
-            <select
-              value={subType}
-              onChange={(e) => setSubType(e.target.value)}
-              className="w-full p-2 border rounded mb-3"
-            >
-              <option value="single">Single</option>
-              <option value="multi">Multiple</option>
-            </select>
-
-            {/* SINGLE */}
-            {subType === "single" && (
-              <div className="mb-3">
-                <button
-                  onClick={() => singleRef.current.setOpen(true)}
-                  className="p-3 bg-green-500 text-white rounded-lg"
+              {/* SUB TYPE */}
+              {leaveType === "full" && (
+                <select
+                  className="form-select mb-3"
+                  value={subType}
+                  onChange={(e) => setSubType(e.target.value)}
                 >
-                  <FaCalendarAlt />
-                </button>
+                  <option value="single">Single</option>
+                  <option value="multi">Multiple</option>
+                </select>
+              )}
 
-                {date && (
-                  <div className="flex items-center gap-2 bg-green-100 px-3 py-1 rounded-full">
-                    {formatLocalDate(date)}
-                    <FaTrash onClick={() => setDate(null)} />
+              {/* DATE PICKERS */}
+              <div className="mb-3">
+                {subType === "single" && leaveType === "full" && (
+                  <div>
+                    <button
+                      className="btn btn-light btn-sm"
+                      onClick={() => singleRef.current.setOpen(true)}
+                    >
+                      <FaCalendarAlt />
+                    </button>
+
+                    {date && (
+                      <span className="badge bg-dark ms-2">
+                        {formatLocalDate(date)}
+                        <FaTrash onClick={() => setDate(null)} />
+                      </span>
+                    )}
+
+                    <DatePicker
+                      ref={singleRef}
+                      selected={date}
+                      onChange={setDate}
+                      minDate={today}
+                      className="d-none"
+                    />
                   </div>
                 )}
 
-                <DatePicker
-                  ref={singleRef}
-                  selected={date}
-                  onChange={(d) => setDate(d)}
-                  minDate={today}
-                  className="hidden"
-                />
-              </div>
-            )}
-
-            {/* MULTI */}
-            {subType === "multi" && (
-              <>
-                <button
-                  onClick={() => multiRef.current.setOpen(true)}
-                  className="p-3 bg-purple-500 text-white rounded-lg mb-3"
-                >
-                  <FaCalendarAlt />
-                </button>
-
-                <DatePicker
-                  ref={multiRef}
-                  onChange={addMultiDate}
-                  minDate={today}
-                  className="hidden"
-                />
-
-                <div className="flex flex-wrap gap-2">
-                  {selectedDates.map((d, i) => (
-                    <div
-                      key={i}
-                      className="bg-purple-100 px-3 py-1 rounded-full flex gap-2"
+                {subType === "multi" && leaveType === "full" && (
+                  <div>
+                    <button
+                      className="btn btn-light btn-sm"
+                      onClick={() => multiRef.current.setOpen(true)}
                     >
-                      {d}
-                      <FaTrash onClick={() => removeDate(d)} />
+                      <FaCalendarAlt />
+                    </button>
+
+                    <DatePicker
+                      ref={multiRef}
+                      onChange={addMultiDate}
+                      minDate={today}
+                      className="d-none"
+                    />
+
+                    <div className="d-flex flex-wrap gap-2 mt-2">
+                      {selectedDates.map((d, i) => (
+                        <span key={i} className="badge bg-secondary">
+                          {d}
+                          <FaTrash
+                            className="ms-2"
+                            onClick={() => removeDate(d)}
+                          />
+                        </span>
+                      ))}
                     </div>
+                  </div>
+                )}
+
+                {leaveType === "half" && (
+                  <div className="text-white">
+                    <button
+                      className="btn btn-light btn-sm"
+                      onClick={() => halfRef.current.setOpen(true)}
+                    >
+                      <FaCalendarAlt />
+                    </button>
+
+                    <DatePicker
+                      ref={halfRef}
+                      selected={date}
+                      onChange={setDate}
+                      minDate={today}
+                      className="d-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* SESSION */}
+              {leaveType === "half" && (
+                <div className="mb-3 text-white">
+                  <label>Session</label>
+                  <div className="d-flex gap-3">
+                    <label>
+                      <input
+                        type="radio"
+                        checked={session === "morning"}
+                        onChange={() => setSession("morning")}
+                      />{" "}
+                      Morning
+                    </label>
+
+                    <label>
+                      <input
+                        type="radio"
+                        checked={session === "afternoon"}
+                        onChange={() => setSession("afternoon")}
+                      />{" "}
+                      Afternoon
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* REASON */}
+              <div className="mb-3 text-white">
+                <label>Reason</label>
+
+                <div className="d-flex flex-wrap gap-3">
+                  {["sick", "travel", "family", "other"].map((r) => (
+                    <label key={r}>
+                      <input
+                        type="radio"
+                        checked={reasonType === r}
+                        onChange={() => setReasonType(r)}
+                      />{" "}
+                      {r}
+                    </label>
                   ))}
                 </div>
-              </>
-            )}
+
+                {reasonType === "other" && (
+                  <textarea
+                    className="form-control mt-2"
+                    value={reasonText}
+                    onChange={(e) => setReasonText(e.target.value)}
+                  />
+                )}
+              </div>
+
+              <button
+                className="btn btn-primary w-100 mt-3"
+                onClick={submit}
+                disabled={loading}
+              >
+                {loading ? "Submitting..." : "Submit"}
+              </button>
+            </div>
           </div>
-        )}
-
-        {/* REASON */}
-        <div className="mt-4">
-          <label>Reason</label>
-
-          <div className="flex gap-3 mt-2 flex-wrap">
-            {["sick", "travel", "family", "other"].map((r) => (
-              <label key={r}>
-                <input
-                  type="radio"
-                  checked={reasonType === r}
-                  onChange={() => setReasonType(r)}
-                />{" "}
-                {r}
-              </label>
-            ))}
-          </div>
-
-          {reasonType === "other" && (
-            <textarea
-              className="w-full border p-2 mt-2 rounded"
-              value={reasonText}
-              onChange={(e) => setReasonText(e.target.value)}
-            />
-          )}
         </div>
-
-        {/* SUBMIT */}
-        <button
-          onClick={submit}
-          className="w-full mt-5 bg-blue-600 text-white py-2 rounded-lg"
-        >
-          {loading ? "Submitting..." : "Submit"}
-        </button>
       </div>
+
+      {/* GLASS CSS */}
+      <style>{`
+        .glass-bg {
+          min-height: 100vh;
+          background: linear-gradient(135deg,#0f172a,#1e3a8a,#6d28d9);
+        }
+
+        .glass-card {
+          background: rgba(255,255,255,0.08);
+          backdrop-filter: blur(15px);
+          border-radius: 18px;
+          border: 1px solid rgba(255,255,255,0.2);
+          color: white;
+        }
+
+        .emp-box {
+          background: rgba(255,255,255,0.1);
+          padding: 8px;
+          border-radius: 10px;
+        }
+      `}</style>
     </div>
   );
 }

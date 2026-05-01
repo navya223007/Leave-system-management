@@ -36,7 +36,7 @@ function EmployeeDailyStatusReport() {
 
   useEffect(() => {
     fetchStatus();
-  }, [selectedMonth]);
+  }, [selectedMonth, user.emp_id]);
 
   // View
   const handleView = (text) => {

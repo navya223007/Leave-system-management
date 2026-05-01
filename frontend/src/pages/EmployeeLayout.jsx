@@ -10,13 +10,9 @@ function EmployeeLayout() {
   const user = JSON.parse(localStorage.getItem("user"));
 
   const [isOpen, setIsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
 
-  const isOnline = true;
-
-  const toggleSidebar = () => {
-    setIsOpen(!isOpen);
-  };
+  const toggleSidebar = () => setIsOpen(!isOpen);
 
   const handleLogout = () => {
     localStorage.clear();
@@ -24,7 +20,7 @@ function EmployeeLayout() {
   };
 
   return (
-    <div className="h-screen">
+    <div className={darkMode ? "bg-dark text-white" : "bg-light text-dark"}>
       {/* NAVBAR */}
       <Navbar
         isOpen={isOpen}
@@ -32,22 +28,40 @@ function EmployeeLayout() {
         title="Employee Panel"
         onLogout={handleLogout}
         user={user}
+        darkMode={darkMode}
+        toggleTheme={() => setDarkMode(!darkMode)}
       />
 
-      {/* BODY */}
-      <div className="flex pt-14">
+      {/* BODY WRAPPER */}
+      <div className="d-flex" style={{ paddingTop: "56px" }}>
         {/* SIDEBAR */}
-        <Sidebar
-          menuItems={employeeMenu}
-          isOpen={isOpen}
-          closeSidebar={() => setIsOpen(false)}
-        />
+        <div
+          style={{
+            position: "fixed",
+            top: "56px",
+            left: 0,
+            height: "calc(100vh - 56px)",
+            width: isOpen ? "240px" : "70px",
+            background: "#212529",
+            transition: "0.3s",
+            overflowY: "auto",
+            overflowX: "hidden",
+          }}
+        >
+          <Sidebar menuItems={employeeMenu} isOpen={isOpen} />
+        </div>
 
-        {/* PAGE CONTENT */}
-        <div className="flex-1 p-6 bg-gray-50">
-          {/* PROFILE SECTION */}
-
-          {/* ROUTE CONTENT */}
+        {/* CONTENT */}
+        <div
+          style={{
+            marginLeft: isOpen ? "240px" : "70px",
+            width: "100%",
+            minHeight: "calc(100vh - 56px)",
+            background: darkMode ? "#121212" : "#f4f6f9",
+            transition: "0.3s",
+            padding: "20px",
+          }}
+        >
           <Outlet />
         </div>
       </div>
