@@ -4,6 +4,7 @@ import axios from "axios";
 function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("all");
 
   const [viewText, setViewText] = useState("");
   const [showViewModal, setShowViewModal] = useState(false);
@@ -11,11 +12,12 @@ function EmployeeDailyStatusReport() {
   const [editId, setEditId] = useState(null);
   const [editProject, setEditProject] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editAssignedBy, setEditAssignedBy] = useState("");
   const [showEditModal, setShowEditModal] = useState(false);
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = JSON.parse(localStorage.getItem("user")) || {};
 
-  // Fetch status
+  // ✅ FETCH
   const fetchStatus = async () => {
     try {
       const res = await axios.get(
@@ -24,6 +26,7 @@ function EmployeeDailyStatusReport() {
           params: {
             emp_id: user.emp_id,
             month: selectedMonth,
+            status: selectedStatus,
           },
         },
       );
@@ -35,176 +38,218 @@ function EmployeeDailyStatusReport() {
   };
 
   useEffect(() => {
-    fetchStatus();
-  }, [selectedMonth, user.emp_id]);
+    if (user?.emp_id) fetchStatus();
+  }, [selectedMonth, selectedStatus]);
 
-  // View
+  // VIEW
   const handleView = (text) => {
     setViewText(text);
     setShowViewModal(true);
   };
 
-  // Edit
+  // EDIT
   const handleEdit = (item) => {
     setEditId(item.id);
     setEditProject(item.project_name);
     setEditDescription(item.subtask);
+    setEditAssignedBy(item.assigned_by || "");
     setShowEditModal(true);
   };
 
-  // Update
+  // UPDATE
   const handleUpdate = async () => {
-    try {
-      await axios.put(
-        `http://localhost:5000/api/daily-status/update/${editId}`,
-        {
-          project_name: editProject,
-          subtask: editDescription,
-        },
-      );
-
-      alert("Status updated successfully");
-
-      setShowEditModal(false);
-      fetchStatus();
-    } catch (err) {
-      console.log(err);
-    }
+    await axios.put(`http://localhost:5000/api/daily-status/update/${editId}`, {
+      project_name: editProject,
+      subtask: editDescription,
+      assigned_by: editAssignedBy,
+    });
+    setShowEditModal(false);
+    fetchStatus();
   };
 
-  return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4">My Daily Status Report</h2>
+  const getStatusBadge = (status) => (
+    <span
+      className={`badge px-3 py-2 ${
+        status === "approved"
+          ? "bg-success"
+          : status === "rejected"
+            ? "bg-danger"
+            : "bg-warning text-dark"
+      }`}
+    >
+      {status || "pending"}
+    </span>
+  );
 
-      {/* Month Dropdown */}
-      <div className="mb-4">
-        <select
-          value={selectedMonth}
-          onChange={(e) => setSelectedMonth(e.target.value)}
-          className="border p-2 rounded"
-        >
-          <option value="all">All Months</option>
-          <option value="1">January</option>
-          <option value="2">February</option>
-          <option value="3">March</option>
-          <option value="4">April</option>
-          <option value="5">May</option>
-          <option value="6">June</option>
-          <option value="7">July</option>
-          <option value="8">August</option>
-          <option value="9">September</option>
-          <option value="10">October</option>
-          <option value="11">November</option>
-          <option value="12">December</option>
-        </select>
+  if (!user?.emp_id) {
+    return <div className="text-center p-4">Login again</div>;
+  }
+
+  return (
+    <div className="px-2 px-md-4 py-3">
+      {/* TITLE */}
+      <h3 className="fw-bold mb-3 text-center text-md-start">
+        Employee Daily Status Report
+      </h3>
+      {/* FILTERS */}
+      <div className="card mb-4 shadow-sm">
+        <div className="card-body">
+          <div className="row g-3">
+            <div className="col-12 col-sm-6 col-md-4">
+              <label className="form-label small text-muted">Month</label>
+              <select
+                className="form-select"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+              >
+                <option value="all">All</option>
+                {[...Array(12)].map((_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {new Date(0, i).toLocaleString("default", {
+                      month: "long",
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-12 col-sm-6 col-md-4">
+              <label className="form-label small text-muted">Status</label>
+              <select
+                className="form-select"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+              >
+                <option value="all">All</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Table */}
-      <table className="w-full border">
-        <thead>
-          <tr className="bg-blue-600 text-white">
-            <th className="p-2 border">Project</th>
-            <th className="p-2 border">Description</th>
-            <th className="p-2 border">Date</th>
-            <th className="p-2 border">Action</th>
-          </tr>
-        </thead>
+      {/* TABLE */}
+      <div className="card shadow border-0">
+        <div className="table-responsive" style={{ overflowX: "auto" }}>
+          <table
+            className="table align-middle mb-0"
+            style={{ minWidth: "800px" }}
+          >
+            <thead className="table-light text-center">
+              <tr>
+                <th>Project</th>
+                <th>Assigned By</th>
+                <th>Description</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
 
-        <tbody>
-          {statusList.map((item) => (
-            <tr key={item.id}>
-              <td className="p-2 border">{item.project_name}</td>
+            <tbody>
+              {statusList.length > 0 ? (
+                statusList.map((item) => (
+                  <tr key={item.id} className="text-center">
+                    <td className="text-start px-3">{item.project_name}</td>
+                    <td>{item.assigned_by || "-"}</td>
+                    <td className="text-start px-3">{item.subtask}</td>
+                    <td>{new Date(item.status_date).toLocaleDateString()}</td>
+                    <td>{getStatusBadge(item.status)}</td>
 
-              <td className="p-2 border">
-                <div
-                  style={{
-                    display: "-webkit-box",
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                  }}
-                >
-                  {item.subtask}
-                </div>
-              </td>
+                    <td>
+                      <div className="d-flex flex-wrap gap-2 justify-content-center">
+                        <button
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => handleView(item.subtask)}
+                        >
+                          View
+                        </button>
 
-              <td className="p-2 border">
-                {new Date(item.status_date).toLocaleDateString()}
-              </td>
+                        <button
+                          className="btn btn-sm btn-outline-success"
+                          onClick={() => handleEdit(item)}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="text-center py-4">
+                    No Data Found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-              <td className="p-2 border text-center space-x-2">
-                <button
-                  onClick={() => handleView(item.subtask)}
-                  className="bg-blue-600 text-white px-3 py-1 rounded"
-                >
-                  View
-                </button>
-
-                <button
-                  onClick={() => handleEdit(item)}
-                  className="bg-green-600 text-white px-3 py-1 rounded"
-                >
-                  Edit
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* View Modal */}
+      {/* VIEW MODAL */}
       {showViewModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center">
-          <div className="bg-white p-6 rounded w-96">
-            <h3 className="text-lg font-bold mb-3">Full Description</h3>
-
-            <p className="whitespace-pre-wrap">{viewText}</p>
-
-            <button
-              onClick={() => setShowViewModal(false)}
-              className="mt-4 bg-red-600 text-white px-4 py-2 rounded"
-            >
-              Close
-            </button>
+        <div className="modal d-block bg-dark bg-opacity-50">
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5>Description</h5>
+                <button
+                  className="btn-close"
+                  onClick={() => setShowViewModal(false)}
+                />
+              </div>
+              <div className="modal-body">{viewText}</div>
+            </div>
           </div>
         </div>
       )}
 
+      {/* EDIT MODAL */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center">
-          <div className="bg-white p-6 rounded w-[900px] max-h-[90vh] overflow-y-auto">
-            <h3 className="text-xl font-bold mb-4">Edit Status</h3>
+        <div className="modal d-block bg-dark bg-opacity-50">
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5>Edit Status</h5>
+                <button
+                  className="btn-close"
+                  onClick={() => setShowEditModal(false)}
+                />
+              </div>
 
-            <input
-              type="text"
-              value={editProject}
-              onChange={(e) => setEditProject(e.target.value)}
-              className="border p-2 w-full mb-4"
-              placeholder="Project Name"
-            />
+              <div className="modal-body">
+                <input
+                  className="form-control mb-3"
+                  value={editProject}
+                  onChange={(e) => setEditProject(e.target.value)}
+                />
+                <input
+                  className="form-control mb-3"
+                  value={editAssignedBy}
+                  onChange={(e) => setEditAssignedBy(e.target.value)}
+                />
+                <textarea
+                  className="form-control"
+                  rows="5"
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+              </div>
 
-            <textarea
-              value={editDescription}
-              onChange={(e) => setEditDescription(e.target.value)}
-              className="border p-2 w-full"
-              rows="8"
-              placeholder="Description"
-            />
-
-            <div className="flex gap-2 mt-5">
-              <button
-                onClick={handleUpdate}
-                className="bg-blue-600 text-white px-5 py-2 rounded"
-              >
-                Update
-              </button>
-
-              <button
-                onClick={() => setShowEditModal(false)}
-                className="bg-gray-600 text-white px-5 py-2 rounded"
-              >
-                Cancel
-              </button>
+              <div className="modal-footer">
+                <button className="btn btn-primary" onClick={handleUpdate}>
+                  Update
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => setShowEditModal(false)}
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
         </div>

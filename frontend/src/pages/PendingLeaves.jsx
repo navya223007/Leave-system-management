@@ -71,16 +71,17 @@ function PendingLeaves() {
         ) : leaves.length === 0 ? (
           <p style={{ color: "white" }}>No pending leaves</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="row g-4">
             {leaves.map((item) => (
-              <LeaveCard
-                key={item.id}
-                data={item}
-                showActions={true}
-                onDelete={handleRemove}
-                onApprove={handleApprove}
-                onReject={handleReject}
-              />
+              <div key={item.id} className="col-12 col-sm-6 col-lg-4">
+                <LeaveCard
+                  data={item}
+                  showActions={true}
+                  onDelete={handleRemove}
+                  onApprove={handleApprove}
+                  onReject={handleReject}
+                />
+              </div>
             ))}
           </div>
         )}

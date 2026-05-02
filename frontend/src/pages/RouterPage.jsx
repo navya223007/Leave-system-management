@@ -13,7 +13,7 @@ import PendingLeaves from "./PendingLeaves";
 
 import EmployeeLayout from "./EmployeeLayout";
 import EmployeeDashboard from "./EmployeeDashboard";
-import EmployeeProfile from "./EmployeeProfile";
+// import EmployeeProfile from "./EmployeeProfile";
 import ApplyLeave from "./ApplyLeave";
 import AdminPageReport from "./AdminPageReport";
 import EmployeReport from "./EmployeReport";
@@ -44,7 +44,7 @@ function RouterPage() {
       <Route path="/employee" element={<EmployeeLayout />}>
         <Route index element={<EmployeeDashboard />} />
 
-        <Route path="profile" element={<EmployeeProfile />} />
+        {/* <Route path="profile" element={<EmployeeProfile />} /> */}
 
         <Route path="leave" element={<ApplyLeave />} />
 

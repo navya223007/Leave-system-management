@@ -7,37 +7,31 @@ function AdminEmployeeStatus() {
 
   const [selectedEmp, setSelectedEmp] = useState("all");
   const [selectedMonth, setSelectedMonth] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("all");
 
   const [viewText, setViewText] = useState("");
   const [selectedRow, setSelectedRow] = useState(null);
 
   // ================= FETCH EMPLOYEES =================
   const fetchEmployees = async () => {
-    try {
-      const res = await axios.get("http://localhost:5000/employees-reports");
-      setEmployees(res.data);
-    } catch (err) {
-      console.log(err);
-    }
+    const res = await axios.get("http://localhost:5000/employees-reports");
+    setEmployees(res.data);
   };
 
   // ================= FETCH STATUS =================
   const fetchStatus = async () => {
-    try {
-      const res = await axios.get(
-        "http://localhost:5000/api/daily-status/report",
-        {
-          params: {
-            emp_id: selectedEmp,
-            month: selectedMonth,
-          },
+    const res = await axios.get(
+      "http://localhost:5000/api/daily-status/report",
+      {
+        params: {
+          emp_id: selectedEmp,
+          month: selectedMonth,
+          status: selectedStatus,
         },
-      );
+      },
+    );
 
-      setStatusList(res.data);
-    } catch (err) {
-      console.log(err);
-    }
+    setStatusList(res.data);
   };
 
   useEffect(() => {
@@ -46,87 +40,135 @@ function AdminEmployeeStatus() {
 
   useEffect(() => {
     fetchStatus();
-  }, [selectedEmp, selectedMonth]);
+  }, [selectedEmp, selectedMonth, selectedStatus]);
+
+  // ✅ APPROVE
+  const handleApprove = async (id) => {
+    await axios.put(`http://localhost:5000/api/daily-status/approve/${id}`);
+    fetchStatus();
+  };
+
+  // ❌ REJECT
+  const handleReject = async (id) => {
+    await axios.put(`http://localhost:5000/api/daily-status/reject/${id}`);
+    fetchStatus();
+  };
+
+  const getBadge = (status) => (
+    <span
+      className={`badge px-2 py-1 ${
+        status === "approved"
+          ? "bg-success"
+          : status === "rejected"
+            ? "bg-danger"
+            : "bg-warning text-dark"
+      }`}
+    >
+      {status || "pending"}
+    </span>
+  );
 
   return (
-    <div className="container-fluid p-3">
+    <div className="container-fluid px-2 px-md-4 py-3">
       {/* TITLE */}
-      <div className="mb-3">
-        <h3 className="fw-bold">Employee Daily Status Report</h3>
-      </div>
+      <h3 className="fw-bold mb-3">Employee Daily Status Report</h3>
 
       {/* FILTERS */}
-      <div className="row g-3 mb-3">
-        <div className="col-12 col-md-6">
-          <select
-            className="form-select"
-            value={selectedEmp}
-            onChange={(e) => setSelectedEmp(e.target.value)}
-          >
-            <option value="all">All Employees</option>
-            {employees.map((emp) => (
-              <option key={emp.emp_id} value={emp.emp_id}>
-                {emp.emp_id} - {emp.name}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="card mb-3 shadow-sm">
+        <div className="card-body">
+          <div className="row g-2">
+            {/* EMPLOYEE */}
+            <div className="col-12 col-sm-6 col-md-3">
+              <select
+                className="form-select form-select-sm"
+                value={selectedEmp}
+                onChange={(e) => setSelectedEmp(e.target.value)}
+              >
+                <option value="all">All Employees</option>
+                {employees.map((emp) => (
+                  <option key={emp.emp_id} value={emp.emp_id}>
+                    {emp.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <div className="col-12 col-md-6">
-          <select
-            className="form-select"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-          >
-            <option value="all">All Months</option>
-            {[...Array(12)].map((_, i) => (
-              <option key={i + 1} value={i + 1}>
-                {new Date(0, i).toLocaleString("default", {
-                  month: "long",
-                })}
-              </option>
-            ))}
-          </select>
+            {/* MONTH */}
+            <div className="col-12 col-sm-6 col-md-3">
+              <select
+                className="form-select form-select-sm"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+              >
+                <option value="all">All Months</option>
+                {[...Array(12)].map((_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {new Date(0, i).toLocaleString("default", {
+                      month: "long",
+                    })}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* STATUS */}
+            <div className="col-12 col-sm-6 col-md-3">
+              <select
+                className="form-select form-select-sm"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+              >
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* TABLE */}
-      <div className="card shadow-sm">
-        <div className="card-body p-2">
-          <div className="table-responsive">
-            <table className="table table-bordered table-hover align-middle">
-              <thead className="table-primary text-center">
-                <tr>
-                  <th>Emp ID</th>
-                  <th>Name</th>
-                  <th>Department</th>
-                  <th>Project</th>
-                  <th style={{ minWidth: "200px" }}>Description</th>
-                  <th>Date</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
+      <div className="card shadow border-0">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 text-center">
+            <thead className="table-light">
+              <tr>
+                <th>Emp</th>
+                <th>Project</th>
+                <th>Assigned By</th>
+                <th>Description</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th style={{ minWidth: "180px" }}>Action</th>
+              </tr>
+            </thead>
 
-              <tbody>
-                {statusList.length > 0 ? (
-                  statusList.map((item) => (
-                    <tr key={item.id}>
-                      <td>{item.emp_id}</td>
-                      <td>{item.name}</td>
-                      <td>{item.department}</td>
-                      <td>{item.project_name}</td>
+            <tbody>
+              {statusList.length > 0 ? (
+                statusList.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.name}</td>
 
-                      <td>
-                        {item.subtask?.length > 50
-                          ? item.subtask.substring(0, 50) + "..."
-                          : item.subtask}
-                      </td>
+                    <td className="text-start">{item.project_name}</td>
 
-                      <td>{new Date(item.status_date).toLocaleDateString()}</td>
+                    <td>{item.assigned_by || "-"}</td>
 
-                      <td className="text-center">
+                    <td className="text-start">
+                      {item.subtask.length > 40
+                        ? item.subtask.slice(0, 40) + "..."
+                        : item.subtask}
+                    </td>
+
+                    <td>{new Date(item.status_date).toLocaleDateString()}</td>
+
+                    <td>{getBadge(item.status)}</td>
+
+                    <td>
+                      <div className="d-flex flex-wrap gap-2 justify-content-center">
+                        {/* VIEW BUTTON (ALWAYS SHOW) */}
                         <button
-                          className="btn btn-sm btn-primary"
+                          className="btn btn-sm btn-outline-primary"
                           data-bs-toggle="modal"
                           data-bs-target="#viewModal"
                           onClick={() => {
@@ -136,56 +178,52 @@ function AdminEmployeeStatus() {
                         >
                           View
                         </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="7" className="text-center py-4 text-muted">
-                      No Data Found
+
+                        {/* ✅ SHOW ONLY IF PENDING */}
+                        {(!item.status || item.status === "pending") && (
+                          <>
+                            <button
+                              className="btn btn-sm btn-success"
+                              onClick={() => handleApprove(item.id)}
+                            >
+                              ✓
+                            </button>
+
+                            <button
+                              className="btn btn-sm btn-danger"
+                              onClick={() => handleReject(item.id)}
+                            >
+                              ✕
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="7" className="py-4 text-muted">
+                    No Data Found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      {/* ================= MODAL ================= */}
+      {/* MODAL */}
       <div className="modal fade" id="viewModal" tabIndex="-1">
-        <div className="modal-dialog modal-dialog-centered modal-lg">
+        <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title">Full Description</h5>
+              <h5>Description</h5>
               <button className="btn-close" data-bs-dismiss="modal"></button>
             </div>
 
             <div className="modal-body">
-              {selectedRow && (
-                <div className="mb-3">
-                  <p>
-                    <b>Employee:</b> {selectedRow.name}
-                  </p>
-                  <p>
-                    <b>Project:</b> {selectedRow.project_name}
-                  </p>
-                  <p>
-                    <b>Date:</b>{" "}
-                    {new Date(selectedRow.status_date).toLocaleDateString()}
-                  </p>
-                </div>
-              )}
-
-              <hr />
-
               <p style={{ whiteSpace: "pre-line" }}>{viewText}</p>
-            </div>
-
-            <div className="modal-footer">
-              <button className="btn btn-secondary" data-bs-dismiss="modal">
-                Close
-              </button>
             </div>
           </div>
         </div>

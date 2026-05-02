@@ -401,44 +401,30 @@ app.get("/api/dashboard/admin-counts", (req, res) => {
 });
 
 app.post("/api/daily-status", (req, res) => {
-  const { emp_id, project_name, subtask } = req.body;
+  const { emp_id, project_name, subtask, assigned_by } = req.body;
 
   const sql = `
     INSERT INTO daily_status
-    (
-      emp_id,
-      project_name,
-      subtask,
-      status_date,
-      status_month,
-      status_year
-    )
-    VALUES
-    (
-      ?,
-      ?,
-      ?,
-      CURDATE(),
-      MONTH(CURDATE()),
-      YEAR(CURDATE())
-    )
+    (emp_id, project_name, subtask, assigned_by, status_date, status_month, status_year)
+    VALUES (?, ?, ?, ?, CURDATE(), MONTH(CURDATE()), YEAR(CURDATE()))
   `;
 
-  db.query(sql, [emp_id, project_name, subtask], (err) => {
+  db.query(sql, [emp_id, project_name, subtask, assigned_by], (err) => {
     if (err) {
+      console.log("INSERT ERROR:", err);
       return res.status(500).json(err);
     }
 
-    res.json({
-      message: "Status submitted successfully",
-    });
+    res.json({ message: "Status submitted successfully" });
   });
 });
 
 // ================= ADMIN DAILY STATUS REPORT =================
 
 app.get("/api/daily-status/report", (req, res) => {
-  const { emp_id, month } = req.query;
+  const { emp_id, month, status } = req.query;
+
+  console.log("FILTER:", emp_id, month, status); // ✅ DEBUG
 
   let sql = `
     SELECT 
@@ -448,9 +434,9 @@ app.get("/api/daily-status/report", (req, res) => {
       u.department,
       d.project_name,
       d.subtask,
-      d.status_date,
-      d.status_month,
-      d.status_year
+      d.assigned_by,
+      d.status,
+      d.status_date
     FROM daily_status d
     LEFT JOIN users u 
       ON d.emp_id = u.emp_id
@@ -459,30 +445,25 @@ app.get("/api/daily-status/report", (req, res) => {
 
   const params = [];
 
-  // Filter by employee
-
   if (emp_id && emp_id !== "all") {
     sql += " AND d.emp_id = ?";
     params.push(emp_id);
   }
 
-  // Filter by month
-
   if (month && month !== "all") {
     sql += " AND d.status_month = ?";
-    params.push(month);
+    params.push(Number(month)); // ✅ FIX TYPE
+  }
+
+  if (status && status !== "all") {
+    sql += " AND d.status = ?";
+    params.push(status);
   }
 
   sql += " ORDER BY d.status_date DESC";
 
   db.query(sql, params, (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json({
-        message: "Failed to fetch daily status",
-      });
-    }
-
+    if (err) return res.status(500).json(err);
     res.json(result);
   });
 });
@@ -490,24 +471,43 @@ app.get("/api/daily-status/report", (req, res) => {
 
 app.put("/api/daily-status/update/:id", (req, res) => {
   const id = req.params.id;
-  const { project_name, subtask } = req.body;
+  const { project_name, subtask, assigned_by } = req.body;
 
   const sql = `
     UPDATE daily_status
-    SET project_name = ?,
-        subtask = ?
+    SET project_name = ?, subtask = ?, assigned_by = ?
     WHERE id = ?
   `;
 
-  db.query(sql, [project_name, subtask, id], (err) => {
-    if (err) return res.status(500).json(err);
+  db.query(sql, [project_name, subtask, assigned_by, id], (err) => {
+    if (err) {
+      console.log("UPDATE ERROR:", err);
+      return res.status(500).json(err);
+    }
 
-    res.json({
-      message: "Status updated successfully",
-    });
+    res.json({ message: "Status updated successfully" });
   });
 });
-
+app.put("/api/daily-status/approve/:id", (req, res) => {
+  db.query(
+    "UPDATE daily_status SET status='approved' WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Approved" });
+    },
+  );
+});
+app.put("/api/daily-status/reject/:id", (req, res) => {
+  db.query(
+    "UPDATE daily_status SET status='rejected' WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Rejected" });
+    },
+  );
+});
 // =================  REPORT =================
 
 const PORT = 5000;

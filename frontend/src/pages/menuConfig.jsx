@@ -45,11 +45,11 @@ export const employeeMenu = [
     path: "/employee",
     icon: FaTachometerAlt,
   },
-  {
-    label: "My Profile",
-    path: "/employee/profile",
-    icon: FaUser,
-  },
+  // {
+  //   label: "My Profile",
+  //   path: "/employee/profile",
+  //   icon: FaUser,
+  // },
   {
     label: "Apply Leave",
     path: "/employee/leave",

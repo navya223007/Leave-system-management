@@ -35,14 +35,20 @@ function EmployeeDashboard() {
 
   return (
     <div className="container mt-3">
-      <h3 className="text-white">My Leaves</h3>
+      {/* HEADER SECTION */}
+      <div className="bg-primary text-white p-3 rounded mb-3 shadow-sm">
+        <h3 className="mb-0">My Leaves</h3>
+      </div>
 
+      {/* CONTENT */}
       {leaves.length === 0 ? (
-        <p className="text-white">No leaves</p>
+        <div className="bg-light p-3 rounded shadow-sm text-center">
+          <p className="mb-0 text-muted">No leaves</p>
+        </div>
       ) : (
         <div className="row">
           {leaves.map((item) => (
-            <div className="col-md-4" key={item.id}>
+            <div className="col-12 col-sm-6 col-lg-4 mb-3" key={item.id}>
               <LeaveCard data={item} onDelete={handleMarkRead} />
             </div>
           ))}
