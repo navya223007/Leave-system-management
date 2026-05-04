@@ -90,7 +90,7 @@ function CreateEmployee() {
   useEffect(() => {
     if (id) {
       axios
-        .get(`http://localhost:5000/employees/${id}`)
+        .get(`http://192.168.29.111:5000/employees/${id}`)
         .then((res) => {
           const data = res.data;
 
@@ -112,7 +112,7 @@ function CreateEmployee() {
   const submitEmployee = async () => {
     try {
       if (id) {
-        await axios.put(`http://localhost:5000/employees/${id}`, {
+        await axios.put(`http://192.168.29.111:5000/employees/${id}`, {
           emp_id,
           name,
           email,
@@ -129,7 +129,7 @@ function CreateEmployee() {
           return;
         }
 
-        await axios.post("http://localhost:5000/create-employees", {
+        await axios.post("http://192.168.29.111:5000/create-employees", {
           emp_id,
           name,
           email,

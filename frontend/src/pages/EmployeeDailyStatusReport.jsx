@@ -21,7 +21,7 @@ function EmployeeDailyStatusReport() {
   const fetchStatus = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:5000/api/daily-status/report",
+        "http://192.168.29.111:5000/api/daily-status/report",
         {
           params: {
             emp_id: user.emp_id,
@@ -58,11 +58,14 @@ function EmployeeDailyStatusReport() {
 
   // UPDATE
   const handleUpdate = async () => {
-    await axios.put(`http://localhost:5000/api/daily-status/update/${editId}`, {
-      project_name: editProject,
-      subtask: editDescription,
-      assigned_by: editAssignedBy,
-    });
+    await axios.put(
+      `http://192.168.29.111:5000/api/daily-status/update/${editId}`,
+      {
+        project_name: editProject,
+        subtask: editDescription,
+        assigned_by: editAssignedBy,
+      },
+    );
     setShowEditModal(false);
     fetchStatus();
   };

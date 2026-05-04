@@ -10,7 +10,9 @@ function Employees() {
   // LOAD EMPLOYEES
   const loadEmployees = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/employees-reports");
+      const res = await axios.get(
+        "http://192.168.29.111:5000/employees-reports",
+      );
       setEmployees(res.data);
     } catch (error) {
       console.log("Error fetching employees:", error);
@@ -29,7 +31,7 @@ function Employees() {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/employees/${id}`);
+      await axios.delete(`http://192.168.29.111:5000/employees/${id}`);
 
       alert("Deleted successfully");
       loadEmployees();
@@ -44,38 +46,56 @@ function Employees() {
   }, []);
 
   return (
-    <div style={styles.pageContainer}>
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 p-4 md:p-6 lg:p-8 xl:p-10">
       {/* Animated Shapes */}
-      <div style={styles.shape1}></div>
-      <div style={styles.shape2}></div>
-      <div style={styles.shape3}></div>
+      <div className="absolute w-24 h-24 md:w-32 md:h-32 xl:w-40 xl:h-40 bg-sky-400 rounded-full top-10 left-5 opacity-30 animate-pulse"></div>
+      <div className="absolute w-32 h-32 md:w-44 md:h-44 xl:w-52 xl:h-52 bg-purple-400 rounded-full bottom-10 right-5 opacity-30 animate-pulse"></div>
+      <div className="absolute w-20 h-20 md:w-28 md:h-28 xl:w-36 xl:h-36 bg-green-400 rounded-full top-1/2 right-1/4 opacity-30 animate-pulse"></div>
 
-      <div style={styles.content}>
+      <div className="relative z-10 max-w-7xl mx-auto">
         {/* HEADER */}
-        <div style={styles.header}>
-          <h2 style={styles.title}>Employee List</h2>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+          <h2 className=" text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold">
+            Employee List
+          </h2>
 
           <button
             onClick={() => navigate("/admin/create-employees")}
-            className="btn btn-success"
+            className="btn btn-success px-4 py-2 text-sm md:text-base xl:text-lg"
           >
             + Create Employee
           </button>
         </div>
 
         {/* TABLE */}
-        <div className="table-responsive" style={styles.tableBox}>
-          <table className="table table-bordered table-hover text-nowrap bg-white">
+        <div className="bg-white bg-opacity-95 p-4 lg:p-6 xl:p-8 rounded-lg shadow-lg overflow-x-auto">
+          <table className="table table-bordered table-hover text-nowrap w-full">
             <thead className="table-primary">
               <tr>
-                <th>Emp ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Department</th>
-                <th>Sub Department</th>
-                <th>Employee Type</th>
-                <th>Actions</th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Emp ID
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Name
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Email
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Role
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Department
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base hidden lg:table-cell">
+                  Sub Department
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base hidden md:table-cell">
+                  Employee Type
+                </th>
+                <th className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                  Actions
+                </th>
               </tr>
             </thead>
 
@@ -83,45 +103,70 @@ function Employees() {
               {employees.length > 0 ? (
                 employees.map((emp) => (
                   <tr key={emp.id}>
-                    <td>{emp.emp_id}</td>
-                    <td>{emp.name}</td>
-                    <td>{emp.email}</td>
-                    <td>{emp.role}</td>
-                    <td>{emp.department}</td>
-                    <td>{emp.subDepartment}</td>
-                    <td>{emp.employeeType}</td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                      {emp.emp_id}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                      {emp.name}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                      {emp.email}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                      {emp.role}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base">
+                      {emp.department}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base hidden lg:table-cell">
+                      {emp.subDepartment}
+                    </td>
+                    <td className="px-2 py-2 text-xs md:text-sm xl:text-base hidden md:table-cell">
+                      {emp.employeeType}
+                    </td>
 
-                    <td>
-                      <button
-                        onClick={() =>
-                          navigate(`/admin/employees/view/${emp.id}`)
-                        }
-                        className="btn btn-sm btn-primary me-2"
+                    <td className="px-2 py-2">
+                      <div
+                        className="d-flex flex-wrap justify-content-center"
+                        style={{
+                          gap: "6px", // 🔥 better spacing than gap-1
+                          minWidth: "120px", // 🔥 prevents collapse on mobile
+                        }}
                       >
-                        <FaEye />
-                      </button>
+                        <button
+                          onClick={() =>
+                            navigate(`/admin/employees/view/${emp.id}`)
+                          }
+                          className="btn btn-sm btn-primary d-flex align-items-center justify-content-center"
+                          style={{ minWidth: "36px" }}
+                        >
+                          <FaEye />
+                        </button>
 
-                      <button
-                        onClick={() =>
-                          navigate(`/admin/employees/edit/${emp.id}`)
-                        }
-                        className="btn btn-sm btn-warning me-2"
-                      >
-                        <FaEdit />
-                      </button>
+                        <button
+                          onClick={() =>
+                            navigate(`/admin/employees/edit/${emp.id}`)
+                          }
+                          className="btn btn-sm btn-warning d-flex align-items-center justify-content-center"
+                          style={{ minWidth: "36px" }}
+                        >
+                          <FaEdit />
+                        </button>
 
-                      <button
-                        onClick={() => handleDelete(emp.id)}
-                        className="btn btn-sm btn-danger"
-                      >
-                        <FaTrash />
-                      </button>
+                        <button
+                          onClick={() => handleDelete(emp.id)}
+                          className="btn btn-sm btn-danger d-flex align-items-center justify-content-center"
+                          style={{ minWidth: "36px" }}
+                        >
+                          <FaTrash />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="8" className="text-center">
+                  <td colSpan="8" className="text-center py-4">
                     No Employees Found
                   </td>
                 </tr>
@@ -131,10 +176,10 @@ function Employees() {
         </div>
 
         {/* BACK BUTTON */}
-        <div className="mt-3">
+        <div className="mt-4">
           <button
             onClick={() => navigate("/admin/dashboard")}
-            className="btn btn-secondary"
+            className="btn btn-secondary px-4 py-2 text-sm md:text-base xl:text-lg"
           >
             ← Back
           </button>
@@ -145,77 +190,3 @@ function Employees() {
 }
 
 export default Employees;
-
-const styles = {
-  pageContainer: {
-    minHeight: "100vh",
-    position: "relative",
-    overflow: "hidden",
-
-    background: "linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb)",
-
-    padding: "20px",
-  },
-
-  content: {
-    position: "relative",
-    zIndex: 2,
-  },
-
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "15px",
-    flexWrap: "wrap",
-  },
-
-  title: {
-    color: "white",
-    fontSize: "24px",
-    fontWeight: "bold",
-  },
-
-  tableBox: {
-    background: "rgba(255,255,255,0.95)",
-    padding: "15px",
-    borderRadius: "12px",
-    boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
-  },
-
-  shape1: {
-    position: "absolute",
-    width: "180px",
-    height: "180px",
-    background: "#38bdf8",
-    borderRadius: "50%",
-    top: "10%",
-    left: "5%",
-    opacity: 0.3,
-    animation: "float 6s ease-in-out infinite",
-  },
-
-  shape2: {
-    position: "absolute",
-    width: "220px",
-    height: "220px",
-    background: "#a78bfa",
-    borderRadius: "50%",
-    bottom: "10%",
-    right: "5%",
-    opacity: 0.3,
-    animation: "float 8s ease-in-out infinite",
-  },
-
-  shape3: {
-    position: "absolute",
-    width: "140px",
-    height: "140px",
-    background: "#34d399",
-    borderRadius: "50%",
-    top: "50%",
-    right: "25%",
-    opacity: 0.3,
-    animation: "float 7s ease-in-out infinite",
-  },
-};

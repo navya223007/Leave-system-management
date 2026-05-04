@@ -17,7 +17,9 @@ function EmployeeDailyStatus() {
       const user = JSON.parse(localStorage.getItem("user"));
       if (!user) return setLoading(false);
 
-      const res = await axios.get(`http://localhost:5000/employees/${user.id}`);
+      const res = await axios.get(
+        `http://192.168.29.111:5000/employees/${user.id}`,
+      );
       setEmployee(res.data);
       setLoading(false);
     } catch (err) {
@@ -33,7 +35,7 @@ function EmployeeDailyStatus() {
         return;
       }
 
-      await axios.post("http://localhost:5000/api/daily-status", {
+      await axios.post("http://192.168.29.111:5000/api/daily-status", {
         emp_id: employee.emp_id,
         project_name: projectName,
         subtask: description,

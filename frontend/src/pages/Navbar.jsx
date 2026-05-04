@@ -62,7 +62,7 @@ function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
           onClick={onLogout}
         >
           <FaSignOutAlt />
-          <span className="d-none d-md-inline">Logout</span>
+          <span className="d-none d-sm-inline">Logout</span>
         </button>
       </div>
 

@@ -1,0 +1,82 @@
+CREATE DATABASE IF NOT EXISTS leave_system;
+USE leave_system;
+
+-- =========================
+-- USERS
+-- =========================
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  emp_id VARCHAR(20) NOT NULL UNIQUE,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('admin','employee') DEFAULT 'employee',
+  department VARCHAR(50),
+  subDepartment VARCHAR(50),
+  employeeType VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =========================
+-- LEAVES
+-- =========================
+CREATE TABLE IF NOT EXISTS leaves (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+
+  emp_id VARCHAR(50) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  department VARCHAR(100),
+
+  leave_type VARCHAR(20),
+  sub_type VARCHAR(20),
+
+  date DATE,
+  selected_dates JSON,
+  session VARCHAR(20),
+
+  reason_type VARCHAR(20),
+  reason_text TEXT,
+
+  status VARCHAR(20) DEFAULT 'pending',
+  reject_reason TEXT,
+
+  employee_checked TINYINT DEFAULT 0,
+
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  action_time DATETIME
+);
+
+-- =========================
+-- DAILY STATUS
+-- =========================
+CREATE TABLE IF NOT EXISTS daily_status (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+
+  emp_id VARCHAR(20) NOT NULL,
+
+  project_name VARCHAR(150),
+  subtask TEXT,
+
+  assigned_by VARCHAR(255),
+
+  status_date DATE,
+  status_month INT,
+  status_year INT,
+
+  status VARCHAR(20) DEFAULT 'pending',
+
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+  FOREIGN KEY (emp_id)
+    REFERENCES users(emp_id)
+    ON DELETE CASCADE
+);
+select *from users;
+SELECT *FROM  leaves;
+select *from daily_status;
+TRUNCATE TABLE users;
+TRUNCATE TABLE leaves;
+TRUNCATE TABLE daily_status;
+DELETE FROM users;
+DELETE FROM leaves;
+DELETE FROM daily_status;

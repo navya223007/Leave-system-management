@@ -10,7 +10,7 @@ function EmployeeDashboard() {
   const fetchLeaves = async () => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/api/leaves/employee/${user.emp_id}`,
+        `http://192.168.29.111:5000/api/leaves/employee/${user.emp_id}`,
       );
 
       setLeaves(res.data);
@@ -26,7 +26,7 @@ function EmployeeDashboard() {
   // ================= MARK AS VIEW =================
   const handleMarkRead = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/leaves/mark-read/${id}`);
+      await axios.put(`http://192.168.29.111:5000/api/leaves/mark-read/${id}`);
       fetchLeaves();
     } catch (err) {
       console.log(err.message);

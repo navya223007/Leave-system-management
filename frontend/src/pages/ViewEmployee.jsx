@@ -8,7 +8,7 @@ function ViewEmployee() {
   const [emp, setEmp] = useState(null);
 
   useEffect(() => {
-    axios.get(`http://localhost:5000/employees/${id}`).then((res) => {
+    axios.get(`http://192.168.29.111:5000/employees/${id}`).then((res) => {
       setEmp(res.data);
     });
   }, [id]);

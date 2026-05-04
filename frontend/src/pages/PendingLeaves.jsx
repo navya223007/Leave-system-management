@@ -11,7 +11,9 @@ function PendingLeaves() {
     try {
       setLoading(true);
 
-      const res = await axios.get("http://localhost:5000/api/leaves/pending");
+      const res = await axios.get(
+        "http://192.168.29.111:5000/api/leaves/pending",
+      );
 
       setLeaves(res.data || []);
     } catch (err) {
@@ -33,7 +35,7 @@ function PendingLeaves() {
   // ================= APPROVE =================
   const handleApprove = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/leaves/approve/${id}`);
+      await axios.put(`http://192.168.29.111:5000/api/leaves/approve/${id}`);
       handleRemove(id);
     } catch (err) {
       console.log(err.message);
@@ -46,7 +48,7 @@ function PendingLeaves() {
     if (!reason) return;
 
     try {
-      await axios.put(`http://localhost:5000/api/leaves/reject/${id}`, {
+      await axios.put(`http://192.168.29.111:5000/api/leaves/reject/${id}`, {
         reason,
       });
 

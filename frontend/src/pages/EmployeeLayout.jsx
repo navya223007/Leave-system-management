@@ -36,6 +36,7 @@ function EmployeeLayout() {
       <div className="d-flex" style={{ paddingTop: "56px" }}>
         {/* SIDEBAR */}
         <div
+          className={`d-lg-block ${isOpen ? "d-block" : "d-none d-lg-block"}`}
           style={{
             position: "fixed",
             top: "56px",
@@ -46,15 +47,32 @@ function EmployeeLayout() {
             transition: "0.3s",
             overflowY: "auto",
             overflowX: "hidden",
+            zIndex: 1000,
           }}
         >
           <Sidebar menuItems={employeeMenu} isOpen={isOpen} />
         </div>
 
+        {/* OVERLAY for mobile */}
+        {isOpen && (
+          <div
+            className="d-lg-none position-fixed"
+            style={{
+              top: "56px",
+              left: 0,
+              width: "100vw",
+              height: "calc(100vh - 56px)",
+              background: "rgba(0,0,0,0.5)",
+              zIndex: 999,
+            }}
+            onClick={() => setIsOpen(false)}
+          ></div>
+        )}
+
         {/* CONTENT */}
         <div
+          className={`content-area ${isOpen ? "sidebar-open" : "sidebar-closed"}`}
           style={{
-            marginLeft: isOpen ? "240px" : "70px",
             width: "100%",
             minHeight: "calc(100vh - 56px)",
             background: darkMode ? "#121212" : "#f4f6f9",
@@ -64,6 +82,23 @@ function EmployeeLayout() {
         >
           <Outlet />
         </div>
+
+        <style>
+          {`
+            .content-area.sidebar-open {
+              margin-left: 240px;
+            }
+            .content-area.sidebar-closed {
+              margin-left: 70px;
+            }
+            @media (max-width: 991.98px) {
+              .content-area.sidebar-open,
+              .content-area.sidebar-closed {
+                margin-left: 0;
+              }
+            }
+          `}
+        </style>
       </div>
     </div>
   );

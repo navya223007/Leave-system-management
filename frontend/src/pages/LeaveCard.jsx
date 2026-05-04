@@ -26,7 +26,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   // ================= MARK AS VIEW =================
   const handleMarkRead = async () => {
     try {
-      await axios.put(`http://localhost:5000/api/leaves/mark-read/${id}`);
+      await axios.put(`http://192.168.29.111:5000/api/leaves/mark-read/${id}`);
       onDelete?.(id); // refresh
     } catch (err) {
       console.log(err.message);
@@ -36,7 +36,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   // ================= APPROVE =================
   const handleApprove = async () => {
     try {
-      await axios.put(`http://localhost:5000/api/leaves/approve/${id}`);
+      await axios.put(`http://192.168.29.111:5000/api/leaves/approve/${id}`);
       onDelete?.(id);
     } catch (err) {
       console.log(err.message);
@@ -49,7 +49,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     if (!reason) return;
 
     try {
-      await axios.put(`http://localhost:5000/api/leaves/reject/${id}`, {
+      await axios.put(`http://192.168.29.111:5000/api/leaves/reject/${id}`, {
         reason,
       });
       onDelete?.(id);
@@ -91,14 +91,14 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   };
 
   return (
-    <div className="card shadow-lg border-0 mb-3 rounded-4">
+    <div className="card shadow-lg border-0 mb-3 rounded-4 h-100 d-flex flex-column">
       {/* HEADER */}
       <div className="card-header bg-primary text-white fw-bold">
         {getLeaveTypeLabel(data.leave_type)}
       </div>
 
       {/* BODY */}
-      <div className="card-body">
+      <div className="card-body flex-grow-1">
         <p>
           <b>Emp ID:</b> {empId}
         </p>
@@ -108,11 +108,9 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
         <p>
           <b>Department:</b> {department}
         </p>
-
         <p>
           <b>Applied:</b> {formatDate(data.created_at)}
         </p>
-
         <p>
           <b>Reason:</b> {getReason()}
         </p>
@@ -145,31 +143,28 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
           </span>
         </p>
 
-        {status === "rejected" && data.reject_reason && (
-          <p className="text-danger">
-            <b>Reject:</b> {data.reject_reason}
+        {/* FIXED HEIGHT REJECT */}
+        {status === "rejected" && (
+          <p className="text-danger mb-2" style={{ minHeight: "24px" }}>
+            <b>Reject:</b> {data.reject_reason || "-"}
           </p>
         )}
       </div>
 
-      {/* ACTIONS */}
-      {/* ================= ACTIONS ================= */}
-      <div className="card-footer bg-white d-flex flex-wrap gap-2">
-        {/* ================= EMPLOYEE EDIT (ONLY PENDING) ================= */}
+      {/* FOOTER */}
+      <div className="card-footer bg-white d-flex flex-wrap gap-2 mt-auto">
         {!showActions && status === "pending" && (
           <button onClick={handleEdit} className="btn btn-primary btn-sm">
             <FaEdit /> Edit
           </button>
         )}
 
-        {/* ================= AFTER ADMIN RESPONSE ================= */}
         {!showActions && status !== "pending" && !data.employee_checked && (
           <button onClick={handleMarkRead} className="btn btn-success btn-sm">
             Mark as View
           </button>
         )}
 
-        {/* ================= ADMIN ACTIONS ONLY ================= */}
         {showActions && status === "pending" && (
           <>
             <button onClick={handleApprove} className="btn btn-success btn-sm">
