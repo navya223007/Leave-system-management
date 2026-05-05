@@ -90,7 +90,11 @@ function CreateEmployee() {
   useEffect(() => {
     if (id) {
       axios
-        .get(`http://192.168.29.111:5000/employees/${id}`)
+        .get(`http://localhost:5000/employees/${id}`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        })
         .then((res) => {
           const data = res.data;
 
@@ -104,6 +108,11 @@ function CreateEmployee() {
         })
         .catch((error) => {
           console.log(error);
+
+          if (error.response?.status === 403) {
+            alert("Unauthorized. Please login again.");
+            navigate("/");
+          }
         });
     }
   }, [id]);
@@ -112,15 +121,23 @@ function CreateEmployee() {
   const submitEmployee = async () => {
     try {
       if (id) {
-        await axios.put(`http://192.168.29.111:5000/employees/${id}`, {
-          emp_id,
-          name,
-          email,
-          role,
-          department,
-          employeeType,
-          subDepartment,
-        });
+        await axios.put(
+          `http://localhost:5000/employees/${id}`,
+          {
+            emp_id,
+            name,
+            email,
+            role,
+            department,
+            employeeType,
+            subDepartment,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          },
+        );
 
         alert("Employee Updated Successfully");
       } else {
@@ -129,16 +146,24 @@ function CreateEmployee() {
           return;
         }
 
-        await axios.post("http://192.168.29.111:5000/create-employees", {
-          emp_id,
-          name,
-          email,
-          password,
-          role,
-          department,
-          employeeType,
-          subDepartment,
-        });
+        await axios.post(
+          "http://localhost:5000/create-employees",
+          {
+            emp_id,
+            name,
+            email,
+            password,
+            role,
+            department,
+            employeeType,
+            subDepartment,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          },
+        );
 
         alert("Employee Created Successfully");
       }
@@ -146,7 +171,14 @@ function CreateEmployee() {
       navigate("/admin/employees");
     } catch (error) {
       console.log(error);
-      alert(error.response?.data?.message || "Error saving employee");
+
+      if (error.response) {
+        alert(error.response.data.message || "Error saving employee");
+      } else if (error.request) {
+        alert("Server not responding");
+      } else {
+        alert("Something went wrong");
+      }
     }
   };
 

@@ -12,12 +12,20 @@ function Login() {
 
   const handleLogin = async () => {
     try {
-      const res = await axios.post("http://192.168.29.111:5000/login", {
+      if (!emp_id || !password) {
+        alert("Please enter Employee ID and Password");
+        return;
+      }
+
+      const res = await axios.post("http://localhost:5000/login", {
         emp_id,
         password,
       });
 
-      const user = res.data.user;
+      const { user, token } = res.data;
+
+      // ✅ store token also
+      localStorage.setItem("token", token);
 
       localStorage.setItem(
         "user",
@@ -30,13 +38,25 @@ function Login() {
         }),
       );
 
+      // ✅ navigation
       if (user.role === "admin") {
         navigate("/admin");
       } else {
         navigate("/employee");
       }
     } catch (error) {
-      alert("Login failed");
+      console.log("Login Error:", error);
+
+      if (error.response) {
+        // Server responded with error
+        alert(error.response.data.message || "Login failed");
+      } else if (error.request) {
+        // No response from server
+        alert("Server not responding. Please try again later.");
+      } else {
+        // Other error
+        alert("Something went wrong");
+      }
     }
   };
 

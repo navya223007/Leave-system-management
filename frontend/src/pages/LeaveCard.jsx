@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 
 function LeaveCard({ data = {}, onDelete, showActions = false }) {
   const navigate = useNavigate();
+  const token = localStorage.getItem("token");
 
   const id = data.id;
   const status = data.status || "pending";
@@ -26,8 +27,17 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   // ================= MARK AS VIEW =================
   const handleMarkRead = async () => {
     try {
-      await axios.put(`http://192.168.29.111:5000/api/leaves/mark-read/${id}`);
-      onDelete?.(id); // refresh
+      await axios.put(
+        `http://localhost:5000/api/leaves/mark-read/${id}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      onDelete?.(id);
     } catch (err) {
       console.log(err.message);
     }
@@ -36,7 +46,16 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
   // ================= APPROVE =================
   const handleApprove = async () => {
     try {
-      await axios.put(`http://192.168.29.111:5000/api/leaves/approve/${id}`);
+      await axios.put(
+        `http://localhost:5000/api/leaves/approve/${id}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
       onDelete?.(id);
     } catch (err) {
       console.log(err.message);
@@ -49,15 +68,21 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     if (!reason) return;
 
     try {
-      await axios.put(`http://192.168.29.111:5000/api/leaves/reject/${id}`, {
-        reason,
-      });
+      await axios.put(
+        `http://localhost:5000/api/leaves/reject/${id}`,
+        { reason },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
       onDelete?.(id);
     } catch (err) {
       console.log(err.message);
     }
   };
-
   // ================= SAFE DATES =================
   const getDates = () => {
     if (!data.selected_dates) return [];

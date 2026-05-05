@@ -1,7 +1,7 @@
 import React from "react";
 import ReportTable from "./ReportTable";
 
-function EmployeReport() {
+function EmployeeReport() {
   return (
     <div className="container-fluid py-3">
       <ReportTable role="employee" />
@@ -9,4 +9,4 @@ function EmployeReport() {
   );
 }
 
-export default EmployeReport;
+export default EmployeeReport;

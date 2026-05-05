@@ -21,12 +21,15 @@ function EmployeeDailyStatusReport() {
   const fetchStatus = async () => {
     try {
       const res = await axios.get(
-        "http://192.168.29.111:5000/api/daily-status/report",
+        "http://localhost:5000/api/daily-status/report",
         {
           params: {
             emp_id: user.emp_id,
             month: selectedMonth,
             status: selectedStatus,
+          },
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
         },
       );
@@ -36,10 +39,11 @@ function EmployeeDailyStatusReport() {
       console.log(err);
     }
   };
-
   useEffect(() => {
-    if (user?.emp_id) fetchStatus();
-  }, [selectedMonth, selectedStatus]);
+    if (user?.emp_id) {
+      fetchStatus();
+    }
+  }, [selectedMonth, selectedStatus, user?.emp_id]);
 
   // VIEW
   const handleView = (text) => {
@@ -59,16 +63,24 @@ function EmployeeDailyStatusReport() {
   // UPDATE
   const handleUpdate = async () => {
     await axios.put(
-      `http://192.168.29.111:5000/api/daily-status/update/${editId}`,
+      `http://localhost:5000/api/daily-status/update/${editId}`,
       {
         project_name: editProject,
         subtask: editDescription,
         assigned_by: editAssignedBy,
       },
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      },
     );
     setShowEditModal(false);
     fetchStatus();
   };
+  useEffect(() => {
+    if (user?.emp_id) fetchStatus();
+  }, [selectedMonth, selectedStatus]);
 
   const getStatusBadge = (status) => (
     <span

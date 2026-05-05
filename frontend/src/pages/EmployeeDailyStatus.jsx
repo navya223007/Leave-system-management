@@ -12,22 +12,39 @@ function EmployeeDailyStatus() {
     fetchEmployee();
   }, []);
 
-  const fetchEmployee = async () => {
-    try {
-      const user = JSON.parse(localStorage.getItem("user"));
-      if (!user) return setLoading(false);
+  // const fetchEmployee = async () => {
+  //   try {
+  //     const user = JSON.parse(localStorage.getItem("user"));
 
-      const res = await axios.get(
-        `http://192.168.29.111:5000/employees/${user.id}`,
-      );
-      setEmployee(res.data);
-      setLoading(false);
-    } catch (err) {
-      console.log(err);
-      setLoading(false);
-    }
+  //     if (!user) {
+  //       setLoading(false);
+  //       return;
+  //     }
+
+  //     const res = await axios.get(
+  //       `http://localhost:5000/employees/by-emp/${user.emp_id}`,
+  //     );
+
+  //     setEmployee(res.data);
+  //     setLoading(false);
+  //   } catch (err) {
+  //     console.log(err);
+  //     setLoading(false);
+  //   }
+  // };
+  const fetchEmployee = () => {
+    const user = JSON.parse(localStorage.getItem("user"));
+
+    if (!user) return;
+
+    setEmployee({
+      name: user.name,
+      emp_id: user.emp_id,
+      department: user.department,
+    });
+
+    setLoading(false);
   };
-
   const submitStatus = async () => {
     try {
       if (!projectName || !description || !assignedBy) {
@@ -35,14 +52,26 @@ function EmployeeDailyStatus() {
         return;
       }
 
-      await axios.post("http://192.168.29.111:5000/api/daily-status", {
-        emp_id: employee.emp_id,
-        project_name: projectName,
-        subtask: description,
-        assigned_by: assignedBy, // ✅ NEW FIELD
-      });
+      const user = JSON.parse(localStorage.getItem("user"));
+      const token = localStorage.getItem("token"); // 👈 IMPORTANT
+
+      await axios.post(
+        "http://localhost:5000/api/daily-status",
+        {
+          emp_id: user.emp_id,
+          project_name: projectName,
+          subtask: description,
+          assigned_by: assignedBy,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`, // 👈 FIX
+          },
+        },
+      );
 
       alert("Submitted successfully");
+
       setProjectName("");
       setDescription("");
       setAssignedBy("");

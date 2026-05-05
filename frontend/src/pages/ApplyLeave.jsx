@@ -116,23 +116,42 @@ export default function ApplyLeave() {
       reason_text: reasonText,
     };
 
+    const token = localStorage.getItem("token");
+
     try {
-      const res = isEdit
-        ? await axios.put(
-            `http://localhost:5000/api/leaves/update/${editData.id}`,
-            payload,
-          )
-        : await axios.post("http://localhost:5000/api/leaves/apply", payload);
+      let res;
+
+      if (isEdit) {
+        res = await axios.put(
+          `http://localhost:5000/api/leaves/update/${editData.id}`,
+          payload,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+      } else {
+        res = await axios.post(
+          "http://localhost:5000/api/leaves/apply",
+          payload,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+      }
 
       alert(res.data.message);
       navigate("/employee");
-    } catch {
+    } catch (error) {
+      console.log(error);
       setError("Submit failed");
     }
 
     setLoading(false);
   };
-
   return (
     <div className="glass-bg py-4">
       <div className="container">

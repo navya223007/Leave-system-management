@@ -8,9 +8,31 @@ function ViewEmployee() {
   const [emp, setEmp] = useState(null);
 
   useEffect(() => {
-    axios.get(`http://192.168.29.111:5000/employees/${id}`).then((res) => {
-      setEmp(res.data);
-    });
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login again");
+      navigate("/");
+      return;
+    }
+
+    axios
+      .get(`http://localhost:5000/employees/${id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+      .then((res) => {
+        setEmp(res.data);
+      })
+      .catch((err) => {
+        console.log(err);
+
+        if (err.response?.status === 403) {
+          alert("Session expired");
+          navigate("/");
+        }
+      });
   }, [id]);
 
   if (!emp) return <h3>Loading...</h3>;

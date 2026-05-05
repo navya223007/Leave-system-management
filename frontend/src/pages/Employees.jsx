@@ -9,13 +9,29 @@ function Employees() {
 
   // LOAD EMPLOYEES
   const loadEmployees = async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login again");
+      navigate("/");
+      return;
+    }
+
     try {
-      const res = await axios.get(
-        "http://192.168.29.111:5000/employees-reports",
-      );
+      const res = await axios.get("http://localhost:5000/employees-reports", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
       setEmployees(res.data);
     } catch (error) {
       console.log("Error fetching employees:", error);
+
+      if (error.response?.status === 403) {
+        alert("Session expired. Please login again.");
+        navigate("/");
+      }
     }
   };
 
@@ -31,13 +47,22 @@ function Employees() {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://192.168.29.111:5000/employees/${id}`);
-
+      await axios.delete(`http://localhost:5000/employees/${id}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
       alert("Deleted successfully");
       loadEmployees();
     } catch (err) {
       console.log(err);
-      alert("Delete failed");
+
+      if (err.response?.status === 403) {
+        alert("Session expired");
+        navigate("/");
+      } else {
+        alert("Delete failed");
+      }
     }
   };
 

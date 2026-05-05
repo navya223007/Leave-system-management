@@ -14,12 +14,21 @@ function AdminEmployeeStatus() {
 
   // ================= FETCH EMPLOYEES =================
   const fetchEmployees = async () => {
-    const res = await axios.get("http://localhost:5000/employees-reports");
+    const token = localStorage.getItem("token");
+
+    const res = await axios.get("http://localhost:5000/employees-reports", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
     setEmployees(res.data);
   };
 
   // ================= FETCH STATUS =================
   const fetchStatus = async () => {
+    const token = localStorage.getItem("token");
+
     const res = await axios.get(
       "http://localhost:5000/api/daily-status/report",
       {
@@ -27,6 +36,9 @@ function AdminEmployeeStatus() {
           emp_id: selectedEmp,
           month: selectedMonth,
           status: selectedStatus,
+        },
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
       },
     );
@@ -44,16 +56,37 @@ function AdminEmployeeStatus() {
 
   // ✅ APPROVE
   const handleApprove = async (id) => {
-    await axios.put(`http://localhost:5000/api/daily-status/approve/${id}`);
+    const token = localStorage.getItem("token");
+
+    await axios.put(
+      `http://localhost:5000/api/daily-status/approve/${id}`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+
     fetchStatus();
   };
 
   // ❌ REJECT
   const handleReject = async (id) => {
-    await axios.put(`http://localhost:5000/api/daily-status/reject/${id}`);
+    const token = localStorage.getItem("token");
+
+    await axios.put(
+      `http://localhost:5000/api/daily-status/reject/${id}`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+
     fetchStatus();
   };
-
   const getBadge = (status) => (
     <span
       className={`badge px-2 py-1 ${

@@ -6,6 +6,7 @@ function ReportTable({ role }) {
 
   const [reports, setReports] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const token = localStorage.getItem("token");
 
   const [empId, setEmpId] = useState("all");
   const [month, setMonth] = useState("all");
@@ -18,31 +19,38 @@ function ReportTable({ role }) {
   useEffect(() => {
     const fetchEmployees = async () => {
       if (role === "admin") {
-        const res = await axios.get(
-          "http://192.168.29.111:5000/employees-reports",
-        );
+        const token = localStorage.getItem("token");
+
+        const res = await axios.get("http://localhost:5000/employees-reports", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
         setEmployees(res.data);
       }
     };
+
     fetchEmployees();
   }, [role]);
-
   // ================= FETCH REPORTS =================
   useEffect(() => {
     const fetchReports = async () => {
+      const token = localStorage.getItem("token");
+
       const empIdToSend = role === "employee" ? user.emp_id : empId;
 
-      const res = await axios.get(
-        "http://192.168.29.111:5000/api/leaves/report",
-        {
-          params: {
-            role,
-            emp_id: empIdToSend,
-            month,
-            status,
-          },
+      const res = await axios.get("http://localhost:5000/api/leaves/report", {
+        params: {
+          role,
+          emp_id: empIdToSend,
+          month,
+          status,
         },
-      );
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       setReports(res.data);
       setCurrentPage(1);
@@ -126,24 +134,25 @@ function ReportTable({ role }) {
         </div>
       </div>
 
-      {/* ================= TABLE ================= */}
       <div className="table-responsive">
-        <table className="table table-bordered table-hover text-center mb-0">
+        <table className="table table-bordered table-hover table-striped align-middle text-center mb-0">
+          {/* HEADER */}
           <thead className="table-dark">
             <tr>
-              <th className="d-none d-sm-table-cell">Emp ID</th>
+              <th>Emp ID</th>
               <th>Name</th>
-              <th className="d-none d-md-table-cell">Department</th>
+              <th>Department</th>
               <th>Leave Type</th>
-              <th className="d-none d-lg-table-cell">Applied Time</th>
-              <th className="d-none d-xl-table-cell">Reason</th>
+              <th>Applied Time</th>
+              <th>Reason</th>
               <th>Date</th>
               <th>Status</th>
-              <th className="d-none d-lg-table-cell">Accepted Time</th>
-              <th className="d-none d-xl-table-cell">Reject Reason</th>
+              <th>Accepted Time</th>
+              <th>Reject Reason</th>
             </tr>
           </thead>
 
+          {/* BODY */}
           <tbody>
             {currentReports.length === 0 ? (
               <tr>
@@ -154,66 +163,82 @@ function ReportTable({ role }) {
             ) : (
               currentReports.map((r) => (
                 <tr key={r.id}>
-                  <td className="d-none d-sm-table-cell">{r.emp_id}</td>
-                  <td>{r.name}</td>
-                  <td className="d-none d-md-table-cell">{r.department}</td>
-                  <td>{r.leave_type}</td>
-                  <td className="d-none d-lg-table-cell">
+                  {/* EMP ID */}
+                  <td>{r.emp_id || "-"}</td>
+
+                  {/* NAME */}
+                  <td>{r.name || "-"}</td>
+
+                  {/* DEPARTMENT */}
+                  <td>{r.department || "-"}</td>
+
+                  {/* LEAVE TYPE + HALF DAY FIX */}
+                  <td>
+                    <div>{r.leave_type || "-"}</div>
+
+                    {r.leave_type === "half" && (
+                      <small className="text-primary d-block">
+                        {r.sub_type === "morning"
+                          ? "🌅 Morning Half"
+                          : r.sub_type === "afternoon"
+                            ? "🌇 Afternoon Half"
+                            : "Half Day"}
+                      </small>
+                    )}
+                  </td>
+
+                  {/* APPLIED TIME */}
+                  <td>
                     {r.created_at
                       ? new Date(r.created_at).toLocaleString()
                       : "-"}
                   </td>
-                  <td className="d-none d-xl-table-cell">
-                    {r.reason_text || r.reason_type}
-                  </td>
+
+                  {/* REASON (TWO TEXT FIX) */}
                   <td>
-                    {r.date ? new Date(r.date).toLocaleDateString() : "-"}
+                    <div className="fw-semibold">{r.reason_type || "-"}</div>
+                    <small className="text-muted d-block">
+                      {r.reason_text || "-"}
+                    </small>
                   </td>
 
+                  {/* DATE (SINGLE + MULTI FIX) */}
+                  <td>
+                    <div>
+                      {r.date ? new Date(r.date).toLocaleDateString() : "-"}
+                    </div>
+
+                    {r.selected_dates?.length > 0 && (
+                      <small className="text-muted d-block">
+                        {r.selected_dates.join(" | ")}
+                      </small>
+                    )}
+                  </td>
+
+                  {/* STATUS */}
                   <td>
                     <span
-                      style={{
-                        minWidth: "100px",
-                        padding: "6px 10px",
-                        borderRadius: "20px",
-                        fontSize: "12px",
-                        fontWeight: "600",
-                        textTransform: "capitalize",
-                        display: "inline-block",
-                        letterSpacing: "0.3px",
-                        textAlign: "center",
-                        border: "1px solid",
-                        background:
-                          r.status === "approved"
-                            ? "#d1e7dd"
-                            : r.status === "rejected"
-                              ? "#f8d7da"
-                              : "#fff3cd",
-                        color:
-                          r.status === "approved"
-                            ? "#0f5132"
-                            : r.status === "rejected"
-                              ? "#842029"
-                              : "#664d03",
-                        borderColor:
-                          r.status === "approved"
-                            ? "#a3cfbb"
-                            : r.status === "rejected"
-                              ? "#f1aeb5"
-                              : "#ffecb5",
-                      }}
+                      className={`badge ${
+                        r.status === "approved"
+                          ? "bg-success"
+                          : r.status === "rejected"
+                            ? "bg-danger"
+                            : "bg-warning text-dark"
+                      }`}
                     >
                       {r.status}
                     </span>
                   </td>
 
-                  <td className="d-none d-lg-table-cell">
-                    {r.status === "approved"
-                      ? new Date(r.created_at).toLocaleString()
+                  {/* ACCEPTED TIME */}
+                  <td>
+                    {r.action_time
+                      ? new Date(r.action_time).toLocaleString()
                       : "-"}
                   </td>
 
-                  <td className="d-none d-xl-table-cell">
+                  {/* REJECT REASON (TEXT WRAP FIX) */}
+                  <td style={{ maxWidth: "200px", whiteSpace: "pre-wrap" }}>
                     {r.reject_reason || "-"}
                   </td>
                 </tr>

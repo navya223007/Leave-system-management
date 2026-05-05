@@ -6,14 +6,18 @@ function PendingLeaves() {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const token = localStorage.getItem("token");
+
   // ================= FETCH =================
   const fetchLeaves = async () => {
     try {
       setLoading(true);
 
-      const res = await axios.get(
-        "http://192.168.29.111:5000/api/leaves/pending",
-      );
+      const res = await axios.get("http://localhost:5000/api/leaves/pending", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       setLeaves(res.data || []);
     } catch (err) {
@@ -35,7 +39,16 @@ function PendingLeaves() {
   // ================= APPROVE =================
   const handleApprove = async (id) => {
     try {
-      await axios.put(`http://192.168.29.111:5000/api/leaves/approve/${id}`);
+      await axios.put(
+        `http://localhost:5000/api/leaves/approve/${id}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
       handleRemove(id);
     } catch (err) {
       console.log(err.message);
@@ -48,9 +61,15 @@ function PendingLeaves() {
     if (!reason) return;
 
     try {
-      await axios.put(`http://192.168.29.111:5000/api/leaves/reject/${id}`, {
-        reason,
-      });
+      await axios.put(
+        `http://localhost:5000/api/leaves/reject/${id}`,
+        { reason },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
 
       handleRemove(id);
     } catch (err) {
