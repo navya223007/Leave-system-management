@@ -3,6 +3,7 @@ import axios from "axios";
 import LeaveCard from "./LeaveCard";
 
 function EmployeeDashboard() {
+  const API = "http://localhost:8000";
   const user = JSON.parse(localStorage.getItem("user"));
   const [leaves, setLeaves] = useState([]);
   const token = localStorage.getItem("token");
@@ -10,14 +11,11 @@ function EmployeeDashboard() {
   // ================= FETCH =================
   const fetchLeaves = async () => {
     try {
-      const res = await axios.get(
-        `http://localhost:5000/api/leaves/employee/${user.emp_id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+      const res = await axios.get(`${API}/api/leaves/employee/${user.emp_id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
 
       setLeaves(res.data);
     } catch (err) {
@@ -33,7 +31,7 @@ function EmployeeDashboard() {
   const handleMarkRead = async (id) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/mark-read/${id}`,
+        `${API}/api/leaves/mark-read/${id}`,
         {},
         {
           headers: {

@@ -5,6 +5,7 @@ function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const API = "http://localhost:8000";
 
   const [viewText, setViewText] = useState("");
   const [showViewModal, setShowViewModal] = useState(false);
@@ -21,7 +22,7 @@ function EmployeeDailyStatusReport() {
   const fetchStatus = async () => {
     try {
       const res = await axios.get(
-        "http://localhost:5000/api/daily-status/report",
+        `${API}/api/daily-status/report`,
         {
           params: {
             emp_id: user.emp_id,
@@ -63,7 +64,7 @@ function EmployeeDailyStatusReport() {
   // UPDATE
   const handleUpdate = async () => {
     await axios.put(
-      `http://localhost:5000/api/daily-status/update/${editId}`,
+      `${API}/api/daily-status/update/${editId}`,
       {
         project_name: editProject,
         subtask: editDescription,

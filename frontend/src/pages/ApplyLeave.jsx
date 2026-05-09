@@ -6,6 +6,8 @@ import { FaCalendarAlt, FaTrash } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 
 export default function ApplyLeave() {
+  const API = "http://localhost:8000";
+
   const employee = JSON.parse(localStorage.getItem("user")) || {};
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,7 +125,7 @@ export default function ApplyLeave() {
 
       if (isEdit) {
         res = await axios.put(
-          `http://localhost:5000/api/leaves/update/${editData.id}`,
+          `${API}/api/leaves/update/${editData.id}`,
           payload,
           {
             headers: {
@@ -132,15 +134,11 @@ export default function ApplyLeave() {
           },
         );
       } else {
-        res = await axios.post(
-          "http://localhost:5000/api/leaves/apply",
-          payload,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        res = await axios.post(`${API}/api/leaves/apply`, payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-        );
+        });
       }
 
       alert(res.data.message);

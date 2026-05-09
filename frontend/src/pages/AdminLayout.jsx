@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import axios from "axios";
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -33,6 +34,7 @@ function AdminLayout() {
 
   const handleLogout = () => {
     localStorage.clear();
+    delete axios.defaults.headers.common["Authorization"];
     navigate("/");
   };
 

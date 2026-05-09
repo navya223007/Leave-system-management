@@ -1,9 +1,11 @@
 import React from "react";
 import axios from "axios";
-import { FaEdit, FaEye } from "react-icons/fa";
+import { FaEdit } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
 function LeaveCard({ data = {}, onDelete, showActions = false }) {
+  const API = "http://localhost:8000";
+
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
 
@@ -19,44 +21,38 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     navigate("/employee/leave", { state: { leave: data } });
   };
 
-  // ================= VIEW =================
-  const handleView = () => {
-    navigate("/employee/leave/view", { state: { leave: data } });
-  };
-
+  // // ================= VIEW =================
+  // const handleView = () => {
+  //   navigate("/employee/leave/view", { state: { leave: data } });
+  // };
   // ================= MARK AS VIEW =================
   const handleMarkRead = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/mark-read/${id}`,
+        `${API}/api/leaves/mark-read/${id}`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
 
-      onDelete?.(id);
+      onDelete?.(id); // ✅ HERE (correct)
     } catch (err) {
       console.log(err.message);
     }
   };
-
   // ================= APPROVE =================
   const handleApprove = async () => {
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/approve/${id}`,
+        `${API}/api/leaves/approve/${id}`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
 
-      onDelete?.(id);
+      onDelete?.(id); // ✅ HERE (correct)
     } catch (err) {
       console.log(err.message);
     }
@@ -69,16 +65,14 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/reject/${id}`,
+        `${API}/api/leaves/reject/${id}`,
         { reason },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { Authorization: `Bearer ${token}` },
         },
       );
 
-      onDelete?.(id);
+      onDelete?.(id); // ✅ HERE (correct)
     } catch (err) {
       console.log(err.message);
     }

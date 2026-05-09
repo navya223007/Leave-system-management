@@ -7,12 +7,11 @@ function AdminDashboard() {
     approved: 0,
     rejected: 0,
   });
+  const API = "http://localhost:8000";
 
   const fetchCounts = async () => {
     try {
-      const res = await axios.get(
-        "http://localhost:5000/api/dashboard/admin-counts",
-      );
+      const res = await axios.get(`${API}/api/dashboard/admin-counts`);
 
       setData({
         pending: res.data.pending ?? 0,

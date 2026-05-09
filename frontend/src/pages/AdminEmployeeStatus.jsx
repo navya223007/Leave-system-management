@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 function AdminEmployeeStatus() {
+  const API = "http://localhost:8000";
+
   const [statusList, setStatusList] = useState([]);
   const [employees, setEmployees] = useState([]);
 
@@ -16,7 +18,7 @@ function AdminEmployeeStatus() {
   const fetchEmployees = async () => {
     const token = localStorage.getItem("token");
 
-    const res = await axios.get("http://localhost:5000/employees-reports", {
+    const res = await axios.get(`${API}/employees-reports`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -30,7 +32,7 @@ function AdminEmployeeStatus() {
     const token = localStorage.getItem("token");
 
     const res = await axios.get(
-      "http://localhost:5000/api/daily-status/report",
+      `${API}/api/daily-status/report`,
       {
         params: {
           emp_id: selectedEmp,
@@ -59,7 +61,7 @@ function AdminEmployeeStatus() {
     const token = localStorage.getItem("token");
 
     await axios.put(
-      `http://localhost:5000/api/daily-status/approve/${id}`,
+      `${API}/api/daily-status/approve/${id}`,
       {},
       {
         headers: {
@@ -76,7 +78,7 @@ function AdminEmployeeStatus() {
     const token = localStorage.getItem("token");
 
     await axios.put(
-      `http://localhost:5000/api/daily-status/reject/${id}`,
+      `${API}/api/daily-status/reject/${id}`,
       {},
       {
         headers: {

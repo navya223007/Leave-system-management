@@ -3,6 +3,8 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 
 function ViewEmployee() {
+  const API = "http://localhost:8000";
+
   const { id } = useParams();
   const navigate = useNavigate();
   const [emp, setEmp] = useState(null);
@@ -17,7 +19,7 @@ function ViewEmployee() {
     }
 
     axios
-      .get(`http://localhost:5000/employees/${id}`, {
+      .get(`${API}/employees/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -33,7 +35,7 @@ function ViewEmployee() {
           navigate("/");
         }
       });
-  }, [id]);
+  }, [id, navigate]);
 
   if (!emp) return <h3>Loading...</h3>;
 

@@ -3,33 +3,35 @@ import axios from "axios";
 import LeaveCard from "./LeaveCard";
 
 function PendingLeaves() {
+  const API = "http://localhost:8000";
+
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const token = localStorage.getItem("token");
 
   // ================= FETCH =================
-  const fetchLeaves = async () => {
-    try {
-      setLoading(true);
-
-      const res = await axios.get("http://localhost:5000/api/leaves/pending", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setLeaves(res.data || []);
-    } catch (err) {
-      console.log("FETCH ERROR:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchLeaves = async () => {
+      try {
+        setLoading(true);
+
+        const res = await axios.get(`${API}/api/leaves/pending`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        setLeaves(res.data || []);
+      } catch (err) {
+        console.log("FETCH ERROR:", err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchLeaves();
-  }, []);
+  }, [API, token]);
 
   // ================= REMOVE FROM UI =================
   const handleRemove = (id) => {
@@ -40,7 +42,7 @@ function PendingLeaves() {
   const handleApprove = async (id) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/approve/${id}`,
+        `${API}/api/leaves/approve/${id}`,
         {},
         {
           headers: {
@@ -62,7 +64,7 @@ function PendingLeaves() {
 
     try {
       await axios.put(
-        `http://localhost:5000/api/leaves/reject/${id}`,
+        `${API}/api/leaves/reject/${id}`,
         { reason },
         {
           headers: {

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 function EmployeeDailyStatus() {
+  const API = "http://localhost:8000";
+
   const [employee, setEmployee] = useState({});
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
@@ -22,7 +24,7 @@ function EmployeeDailyStatus() {
   //     }
 
   //     const res = await axios.get(
-  //       `http://localhost:5000/employees/by-emp/${user.emp_id}`,
+  //       `${API}/employees/by-emp/${user.emp_id}`,
   //     );
 
   //     setEmployee(res.data);
@@ -56,7 +58,7 @@ function EmployeeDailyStatus() {
       const token = localStorage.getItem("token"); // 👈 IMPORTANT
 
       await axios.post(
-        "http://localhost:5000/api/daily-status",
+        `${API}/api/daily-status`,
         {
           emp_id: user.emp_id,
           project_name: projectName,

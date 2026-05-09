@@ -4,36 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
 function Employees() {
+  const API = "http://localhost:8000";
+
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
 
-  // LOAD EMPLOYEES
-  const loadEmployees = async () => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      alert("Please login again");
-      navigate("/");
-      return;
-    }
-
-    try {
-      const res = await axios.get("http://localhost:5000/employees-reports", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setEmployees(res.data);
-    } catch (error) {
-      console.log("Error fetching employees:", error);
-
-      if (error.response?.status === 403) {
-        alert("Session expired. Please login again.");
-        navigate("/");
-      }
-    }
-  };
+  // ✅ DEFINE OUTSIDE (REUSABLE)
 
   // DELETE
   const handleDelete = async (id) => {
@@ -43,17 +19,25 @@ function Employees() {
     }
 
     const confirmDelete = window.confirm("Are you sure you want to delete?");
-
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`http://localhost:5000/employees/${id}`, {
+      await axios.delete(`${API}/employees/${id}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
+
       alert("Deleted successfully");
-      loadEmployees();
+
+      // ✅ refresh employees list
+      const res = await axios.get(`${API}/employees-reports`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+
+      setEmployees(res.data);
     } catch (err) {
       console.log(err);
 
@@ -65,8 +49,34 @@ function Employees() {
       }
     }
   };
-
   useEffect(() => {
+    const loadEmployees = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        alert("Please login again");
+        navigate("/");
+        return;
+      }
+
+      try {
+        const res = await axios.get(`${API}/employees-reports`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        setEmployees(res.data);
+      } catch (error) {
+        console.log("Error fetching employees:", error);
+
+        if (error.response?.status === 403) {
+          alert("Session expired. Please login again.");
+          navigate("/");
+        }
+      }
+    };
+
     loadEmployees();
   }, []);
 

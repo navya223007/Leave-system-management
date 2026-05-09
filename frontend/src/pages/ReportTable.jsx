@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 function ReportTable({ role }) {
-  const user = JSON.parse(localStorage.getItem("user"));
+  const API = "http://localhost:8000";
+
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [reports, setReports] = useState([]);
   const [employees, setEmployees] = useState([]);
-  const token = localStorage.getItem("token");
 
   const [empId, setEmpId] = useState("all");
   const [month, setMonth] = useState("all");
@@ -21,7 +22,7 @@ function ReportTable({ role }) {
       if (role === "admin") {
         const token = localStorage.getItem("token");
 
-        const res = await axios.get("http://localhost:5000/employees-reports", {
+        const res = await axios.get(`${API}/employees-reports`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -40,7 +41,7 @@ function ReportTable({ role }) {
 
       const empIdToSend = role === "employee" ? user.emp_id : empId;
 
-      const res = await axios.get("http://localhost:5000/api/leaves/report", {
+      const res = await axios.get(`${API}/api/leaves/report`, {
         params: {
           role,
           emp_id: empIdToSend,
@@ -57,7 +58,7 @@ function ReportTable({ role }) {
     };
 
     fetchReports();
-  }, [empId, month, status, role, user.emp_id]);
+  }, [empId, month, status, role, user?.emp_id]);
 
   // ================= PAGINATION =================
   const indexOfLast = currentPage * reportsPerPage;
@@ -66,11 +67,6 @@ function ReportTable({ role }) {
   const totalPages = Math.ceil(reports.length / reportsPerPage);
 
   // ================= STATUS COLOR =================
-  const getStatusClass = (status) => {
-    if (status === "approved") return "bg-success text-white";
-    if (status === "rejected") return "bg-danger text-white";
-    return "bg-warning text-dark";
-  };
 
   return (
     <div className="container-fluid py-3 px-2 px-md-3">

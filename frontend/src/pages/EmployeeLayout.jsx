@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
+import axios from "axios";
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -16,6 +17,7 @@ function EmployeeLayout() {
 
   const handleLogout = () => {
     localStorage.clear();
+    delete axios.defaults.headers.common["Authorization"];
     navigate("/");
   };
 
