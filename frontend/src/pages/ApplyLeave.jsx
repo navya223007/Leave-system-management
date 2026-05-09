@@ -7,7 +7,7 @@ import { FaCalendarAlt, FaTrash } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 
 export default function ApplyLeave() {
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   const { user } = useAuth();
   const employee = user || {};

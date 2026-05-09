@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 function CreateEmployee() {
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   const navigate = useNavigate();
   const { id } = useParams();

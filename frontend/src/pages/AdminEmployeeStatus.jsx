@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 function AdminEmployeeStatus() {
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   const [statusList, setStatusList] = useState([]);
   const [employees, setEmployees] = useState([]);

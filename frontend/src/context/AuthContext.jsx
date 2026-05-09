@@ -7,7 +7,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   // Configure Axios defaults
   axios.defaults.withCredentials = true;

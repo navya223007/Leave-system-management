@@ -3,7 +3,7 @@ import axios from "axios";
 import { useAuth } from "../context/AuthContext.jsx";
 
 function EmployeeDailyStatus() {
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   const { user } = useAuth();
   const [employee, setEmployee] = useState({});

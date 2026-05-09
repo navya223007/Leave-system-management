@@ -3,7 +3,7 @@ import axios from "axios";
 import LeaveCard from "./LeaveCard";
 
 function PendingLeaves() {
-  const API = "https://leaves.softelectronicsolutions.com";
+  const API = "http://localhost:8000";
 
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
