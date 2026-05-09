@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 function AdminEmployeeStatus() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const [statusList, setStatusList] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -16,21 +16,13 @@ function AdminEmployeeStatus() {
 
   // ================= FETCH EMPLOYEES =================
   const fetchEmployees = async () => {
-    const token = localStorage.getItem("token");
-
-    const res = await axios.get(`${API}/employees-reports`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    const res = await axios.get(`${API}/employees-reports`);
 
     setEmployees(res.data);
   };
 
   // ================= FETCH STATUS =================
   const fetchStatus = async () => {
-    const token = localStorage.getItem("token");
-
     const res = await axios.get(
       `${API}/api/daily-status/report`,
       {
@@ -38,10 +30,7 @@ function AdminEmployeeStatus() {
           emp_id: selectedEmp,
           month: selectedMonth,
           status: selectedStatus,
-        },
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        }
       },
     );
 
@@ -58,16 +47,9 @@ function AdminEmployeeStatus() {
 
   // ✅ APPROVE
   const handleApprove = async (id) => {
-    const token = localStorage.getItem("token");
-
     await axios.put(
       `${API}/api/daily-status/approve/${id}`,
-      {},
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
+      {}
     );
 
     fetchStatus();
@@ -75,16 +57,9 @@ function AdminEmployeeStatus() {
 
   // ❌ REJECT
   const handleReject = async (id) => {
-    const token = localStorage.getItem("token");
-
     await axios.put(
       `${API}/api/daily-status/reject/${id}`,
-      {},
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
+      {}
     );
 
     fetchStatus();

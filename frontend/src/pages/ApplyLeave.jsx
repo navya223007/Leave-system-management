@@ -1,14 +1,16 @@
 import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 import DatePicker from "react-datepicker";
 import { FaCalendarAlt, FaTrash } from "react-icons/fa";
 import "react-datepicker/dist/react-datepicker.css";
 
 export default function ApplyLeave() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
-  const employee = JSON.parse(localStorage.getItem("user")) || {};
+  const { user } = useAuth();
+  const employee = user || {};
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -118,27 +120,15 @@ export default function ApplyLeave() {
       reason_text: reasonText,
     };
 
-    const token = localStorage.getItem("token");
-
     try {
       let res;
-
       if (isEdit) {
         res = await axios.put(
           `${API}/api/leaves/update/${editData.id}`,
-          payload,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
+          payload
         );
       } else {
-        res = await axios.post(`${API}/api/leaves/apply`, payload, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        res = await axios.post(`${API}/api/leaves/apply`, payload);
       }
 
       alert(res.data.message);

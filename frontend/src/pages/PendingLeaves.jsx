@@ -3,12 +3,12 @@ import axios from "axios";
 import LeaveCard from "./LeaveCard";
 
 function PendingLeaves() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const token = localStorage.getItem("token");
+  // Token handled by cookie
 
   // ================= FETCH =================
   useEffect(() => {
@@ -16,11 +16,7 @@ function PendingLeaves() {
       try {
         setLoading(true);
 
-        const res = await axios.get(`${API}/api/leaves/pending`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await axios.get(`${API}/api/leaves/pending`);
 
         setLeaves(res.data || []);
       } catch (err) {
@@ -31,7 +27,7 @@ function PendingLeaves() {
     };
 
     fetchLeaves();
-  }, [API, token]);
+  }, [API]);
 
   // ================= REMOVE FROM UI =================
   const handleRemove = (id) => {
@@ -43,12 +39,7 @@ function PendingLeaves() {
     try {
       await axios.put(
         `${API}/api/leaves/approve/${id}`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+        {}
       );
 
       handleRemove(id);
@@ -65,12 +56,7 @@ function PendingLeaves() {
     try {
       await axios.put(
         `${API}/api/leaves/reject/${id}`,
-        { reason },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+        { reason }
       );
 
       handleRemove(id);

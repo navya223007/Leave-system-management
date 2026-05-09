@@ -4,6 +4,7 @@ const mysql = require("mysql2");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
+const cookieParser = require("cookie-parser");
 
 const app = express();
 const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
@@ -11,12 +12,20 @@ const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
 // ================= MIDDLEWARE =================
 app.use(
   cors({
-    origin: "*",
+    origin: [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "http://localhost:3001",
+      "http://127.0.0.1:3001",
+      "https://leaves.softelectronicsolutions.com",
+    ],
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
   }),
 );
 
+app.use(cookieParser());
 app.use(express.json());
 
 // 🔥 GLOBAL LOGGER
@@ -45,25 +54,34 @@ db.connect((err) => {
 const verifyToken = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
+    let token = req.cookies?.token;
 
-    if (!authHeader) {
-      return res.status(401).json({ message: "Access denied. No token provided" });
+    if (!token && authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1];
     }
 
-    if (!authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "Invalid token format" });
+    if (!token) {
+      return res
+        .status(401)
+        .json({ message: "Access denied. Please login." });
     }
-
-    const token = authHeader.split(" ")[1];
 
     jwt.verify(token, SECRET_KEY, (err, decoded) => {
       if (err) {
-        console.log(`❌ JWT Verify Error: ${err.message} (Token: ${token?.substring(0, 10)}...)`);
-        return res.status(403).json({ message: "Invalid or expired token", error: err.message });
+        return res
+          .status(403)
+          .json({ message: "Session expired. Please login again." });
       }
-      console.log(`👤 Decoded User: ${decoded.emp_id} (${decoded.role})`);
-      req.user = decoded;
-      next();
+
+      // 🔥 VERIFY AGAINST DATABASE (TOTAL TAKEN DATABASE)
+      db.query("SELECT id, emp_id, name, role, department FROM users WHERE id = ?", [decoded.id], (dbErr, results) => {
+        if (dbErr || results.length === 0) {
+          return res.status(403).json({ message: "User not found or session invalid" });
+        }
+
+        req.user = results[0];
+        next();
+      });
     });
   } catch (error) {
     res.status(500).json({ message: "Token verification failed" });
@@ -75,7 +93,9 @@ app.post("/login", (req, res) => {
   const { emp_id, password } = req.body;
 
   if (!emp_id || !password) {
-    return res.status(400).json({ message: "Employee ID and Password are required" });
+    return res
+      .status(400)
+      .json({ message: "Employee ID and Password are required" });
   }
 
   db.query(
@@ -87,41 +107,60 @@ app.post("/login", (req, res) => {
         return res.status(500).json({ message: "Database error" });
       }
 
-      console.log(`🔍 Login Attempt: emp_id="${emp_id.trim()}"`);
-
       if (result.length === 0) {
-        console.log("❌ Login Failed: User not found");
-        return res.status(401).json({ message: "Invalid Employee ID or Password" });
+        return res
+          .status(401)
+          .json({ message: "Invalid Employee ID or Password" });
       }
 
       const user = result[0];
-      const inputPass = password.trim();
-      const dbPass = user.password.trim();
-
-      if (dbPass !== inputPass) {
-        console.log(`❌ Login Failed: Password mismatch. DB expects: "${dbPass}", Input: "${inputPass}"`);
-        return res.status(401).json({ message: "Invalid Employee ID or Password" });
+      if (user.password.trim() !== password.trim()) {
+        return res
+          .status(401)
+          .json({ message: "Invalid Employee ID or Password" });
       }
-
-      console.log("✅ Login Success for:", user.name);
 
       const token = jwt.sign(
         {
           id: user.id,
           role: String(user.role).trim().toLowerCase(),
-          emp_id: user.emp_id
+          emp_id: user.emp_id,
         },
         SECRET_KEY,
-        { expiresIn: "1d" }
+        { expiresIn: "1d" },
       );
+
+      // 🔥 SET HTTP-ONLY COOKIE
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 24 * 60 * 60 * 1000, // 1 day
+      });
 
       res.json({
         message: "Login successful",
-        token,
-        user,
+        user: {
+          id: user.id,
+          name: user.name,
+          emp_id: user.emp_id,
+          role: String(user.role).trim().toLowerCase(),
+          department: user.department
+        }
       });
-    }
+    },
   );
+});
+
+// 🔥 NEW AUTH VERIFICATION ROUTE
+app.get("/api/auth/verify", verifyToken, (req, res) => {
+  res.json({ user: req.user });
+});
+
+// 🔥 NEW LOGOUT ROUTE
+app.post("/api/auth/logout", (req, res) => {
+  res.clearCookie("token");
+  res.json({ message: "Logged out successfully" });
 });
 
 app.get("/profile", verifyToken, (req, res) => {
@@ -131,38 +170,115 @@ app.get("/profile", verifyToken, (req, res) => {
 // ================= EMPLOYEE APIs =================
 app.post("/create-employees", verifyToken, (req, res) => {
   const userRole = (req.user.role || "").toString().trim().toLowerCase();
-  const isAdmin = userRole === "admin";
 
-  if (!isAdmin) {
-    console.log("🚫 Access Denied:", req.user);
-
+  if (userRole !== "admin") {
     return res.status(403).json({
       message: "Access denied. Admin only.",
-      yourRole: userRole,
-      user: req.user,
     });
   }
 
   const d = req.body;
-  const sql = `
-    INSERT INTO users 
-    (emp_id, name, email, password, role, department, employeeType, subDepartment)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+
+  // ================= VALIDATIONS =================
+
+  if (!d.name || !d.email || !d.password) {
+    return res.status(400).json({
+      message: "Name, Email and Password are required",
+    });
+  }
+
+  // EMAIL VALIDATION
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(d.email)) {
+    return res.status(400).json({
+      message: "Invalid email format",
+    });
+  }
+
+  // EMPLOYEE VALIDATION
+  if (
+    d.role === "employee" &&
+    (!d.department || !d.subDepartment || !d.employeeType)
+  ) {
+    return res.status(400).json({
+      message:
+        "Department, Sub Department and Employee Type are required for employees",
+    });
+  }
+
+  // ================= GET LAST EMPLOYEE ID =================
+
+  const getLastIdSql = `
+    SELECT emp_id
+    FROM users
+    WHERE emp_id LIKE 'EMP%'
+    ORDER BY id DESC
+    LIMIT 1
   `;
 
-  db.query(
-    sql,
-    [d.emp_id, d.name, d.email, d.password, d.role, d.department, d.employeeType, d.subDepartment],
-    (err) => {
-      if (err) {
-        if (err.code === "ER_DUP_ENTRY") {
-          return res.status(400).json({ message: "Employee ID or Email already exists" });
-        }
-        return res.status(500).json(err);
-      }
-      res.status(201).json({ message: "Employee created successfully" });
+  db.query(getLastIdSql, (err, result) => {
+    if (err) {
+      return res.status(500).json(err);
     }
-  );
+
+    let nextEmpId = "EMP001";
+
+    if (result.length > 0) {
+      const lastEmpId = result[0].emp_id;
+
+      const number = parseInt(lastEmpId.replace("EMP", "")) + 1;
+
+      nextEmpId = `EMP${String(number).padStart(3, "0")}`;
+    }
+
+    // ================= INSERT USER =================
+
+    const insertSql = `
+      INSERT INTO users
+      (
+        emp_id,
+        name,
+        email,
+        password,
+        role,
+        department,
+        employeeType,
+        subDepartment
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    db.query(
+      insertSql,
+      [
+        nextEmpId,
+        d.name.trim(),
+        d.email.trim(),
+        d.password,
+        d.role || "employee",
+        d.department || null,
+        d.employeeType || null,
+        d.subDepartment || null,
+      ],
+      (err) => {
+        if (err) {
+          if (err.code === "ER_DUP_ENTRY") {
+            return res.status(400).json({
+              message: "Email already exists",
+            });
+          }
+
+          return res.status(500).json(err);
+        }
+
+        res.status(201).json({
+          message: "Employee created successfully",
+          emp_id: nextEmpId,
+        });
+      },
+    );
+  });
 });
 
 app.get("/employees-reports", verifyToken, (req, res) => {
@@ -171,14 +287,15 @@ app.get("/employees-reports", verifyToken, (req, res) => {
     (err, result) => {
       if (err) return res.status(500).json(err);
       res.json(result);
-    }
+    },
   );
 });
 
 app.get("/employees/:id", verifyToken, (req, res) => {
   db.query("SELECT * FROM users WHERE id=?", [req.params.id], (err, result) => {
     if (err) return res.status(500).json(err);
-    if (result.length === 0) return res.status(404).json({ message: "Employee not found" });
+    if (result.length === 0)
+      return res.status(404).json({ message: "Employee not found" });
     res.json(result[0]);
   });
 });
@@ -193,11 +310,20 @@ app.put("/employees/:id", verifyToken, (req, res) => {
 
   db.query(
     sql,
-    [d.emp_id, d.name, d.email, d.role, d.department, d.subDepartment, d.employeeType, req.params.id],
+    [
+      d.emp_id,
+      d.name,
+      d.email,
+      d.role,
+      d.department,
+      d.subDepartment,
+      d.employeeType,
+      req.params.id,
+    ],
     (err) => {
       if (err) return res.status(500).json(err);
       res.json({ message: "Employee updated successfully" });
-    }
+    },
   );
 });
 
@@ -219,11 +345,22 @@ app.post("/api/leaves/apply", verifyToken, (req, res) => {
 
   db.query(
     sql,
-    [d.emp_id, d.name, d.department, d.leave_type, d.sub_type, d.date, JSON.stringify(d.selected_dates || []), d.session, d.reason_type, d.reason_text],
+    [
+      d.emp_id,
+      d.name,
+      d.department,
+      d.leave_type,
+      d.sub_type,
+      d.date,
+      JSON.stringify(d.selected_dates || []),
+      d.session,
+      d.reason_type,
+      d.reason_text,
+    ],
     (err, result) => {
       if (err) return res.status(500).json(err);
       res.json({ message: "Leave applied successfully", id: result.insertId });
-    }
+    },
   );
 });
 
@@ -238,11 +375,23 @@ app.put("/api/leaves/update/:id", verifyToken, (req, res) => {
 
   db.query(
     sql,
-    [d.emp_id, d.name, d.department, d.leave_type, d.sub_type, d.date, JSON.stringify(d.selected_dates || []), d.session, d.reason_type, d.reason_text, req.params.id],
+    [
+      d.emp_id,
+      d.name,
+      d.department,
+      d.leave_type,
+      d.sub_type,
+      d.date,
+      JSON.stringify(d.selected_dates || []),
+      d.session,
+      d.reason_type,
+      d.reason_text,
+      req.params.id,
+    ],
     (err) => {
       if (err) return res.status(500).json(err);
       res.json({ message: "Leave updated successfully" });
-    }
+    },
   );
 });
 
@@ -253,36 +402,51 @@ app.get("/api/leaves/employee/:emp_id", verifyToken, (req, res) => {
     (err, result) => {
       if (err) return res.status(500).json(err);
       res.json(result);
-    }
+    },
   );
 });
 
 app.get("/api/leaves/pending", verifyToken, (req, res) => {
-  db.query("SELECT * FROM leaves WHERE status='pending' ORDER BY id DESC", (err, result) => {
-    if (err) return res.status(500).json(err);
-    res.json(result);
-  });
+  db.query(
+    "SELECT * FROM leaves WHERE status='pending' ORDER BY id DESC",
+    (err, result) => {
+      if (err) return res.status(500).json(err);
+      res.json(result);
+    },
+  );
 });
 
 app.put("/api/leaves/approve/:id", verifyToken, (req, res) => {
-  db.query("UPDATE leaves SET status='approved', action_time=NOW() WHERE id=?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Leave approved" });
-  });
+  db.query(
+    "UPDATE leaves SET status='approved', action_time=NOW() WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Leave approved" });
+    },
+  );
 });
 
 app.put("/api/leaves/reject/:id", verifyToken, (req, res) => {
-  db.query("UPDATE leaves SET status='rejected', reject_reason=?, action_time=NOW() WHERE id=?", [req.body.reason, req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Leave rejected" });
-  });
+  db.query(
+    "UPDATE leaves SET status='rejected', reject_reason=?, action_time=NOW() WHERE id=?",
+    [req.body.reason, req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Leave rejected" });
+    },
+  );
 });
 
 app.put("/api/leaves/mark-read/:id", verifyToken, (req, res) => {
-  db.query("UPDATE leaves SET employee_checked=1 WHERE id=?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Marked as read" });
-  });
+  db.query(
+    "UPDATE leaves SET employee_checked=1 WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Marked as read" });
+    },
+  );
 });
 
 app.get("/api/leaves/report", verifyToken, (req, res) => {
@@ -309,13 +473,17 @@ app.get("/api/leaves/report", verifyToken, (req, res) => {
 
   db.query(sql, params, (err, result) => {
     if (err) return res.status(500).json(err);
-    const data = result.map(r => ({
+    const data = result.map((r) => ({
       ...r,
       selected_dates: (() => {
         try {
-          return typeof r.selected_dates === 'string' ? JSON.parse(r.selected_dates) : r.selected_dates;
-        } catch { return []; }
-      })()
+          return typeof r.selected_dates === "string"
+            ? JSON.parse(r.selected_dates)
+            : r.selected_dates;
+        } catch {
+          return [];
+        }
+      })(),
     }));
     res.json(data);
   });
@@ -328,7 +496,7 @@ app.get("/api/dashboard/admin-counts", verifyToken, (req, res) => {
     (err, result) => {
       if (err) return res.status(500).json(err);
       res.json(result[0] || { pending: 0, approved: 0, rejected: 0 });
-    }
+    },
   );
 });
 
@@ -341,13 +509,14 @@ app.post("/api/daily-status", verifyToken, (req, res) => {
     (err) => {
       if (err) return res.status(500).json(err);
       res.json({ message: "Daily status submitted" });
-    }
+    },
   );
 });
 
 app.get("/api/daily-status/report", verifyToken, (req, res) => {
   const { emp_id, month, status } = req.query;
-  let sql = "SELECT d.*, u.name, u.department FROM daily_status d LEFT JOIN users u ON d.emp_id=u.emp_id WHERE 1=1";
+  let sql =
+    "SELECT d.*, u.name, u.department FROM daily_status d LEFT JOIN users u ON d.emp_id=u.emp_id WHERE 1=1";
   const params = [];
 
   if (emp_id && emp_id !== "all") {
@@ -374,17 +543,25 @@ app.get("/api/daily-status/report", verifyToken, (req, res) => {
 });
 
 app.put("/api/daily-status/approve/:id", verifyToken, (req, res) => {
-  db.query("UPDATE daily_status SET status='approved' WHERE id=?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Approved" });
-  });
+  db.query(
+    "UPDATE daily_status SET status='approved' WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Approved" });
+    },
+  );
 });
 
 app.put("/api/daily-status/reject/:id", verifyToken, (req, res) => {
-  db.query("UPDATE daily_status SET status='rejected' WHERE id=?", [req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Rejected" });
-  });
+  db.query(
+    "UPDATE daily_status SET status='rejected' WHERE id=?",
+    [req.params.id],
+    (err) => {
+      if (err) return res.status(500).json(err);
+      res.json({ message: "Rejected" });
+    },
+  );
 });
 
 // ================= STATIC FILES =================

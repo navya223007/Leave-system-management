@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function CreateEmployee() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const navigate = useNavigate();
   const { id } = useParams();
@@ -78,7 +79,6 @@ function CreateEmployee() {
     }
   }, []);
 
-  const [emp_id, setEmpId] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -92,15 +92,9 @@ function CreateEmployee() {
   useEffect(() => {
     if (id) {
       axios
-        .get(`${API}/employees/${id}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        })
+        .get(`${API}/employees/${id}`)
         .then((res) => {
           const data = res.data;
-
-          setEmpId(data.emp_id || "");
           setName(data.name || "");
           setEmail(data.email || "");
           setRole(data.role || "employee");
@@ -127,34 +121,46 @@ function CreateEmployee() {
   const submitEmployee = async () => {
     setErrorMsg("");
     setSuccessMsg("");
-    
-    if (!emp_id || !name || !email || (!id && !password)) {
+
+    if (!name || !email || (!id && !password)) {
       setErrorMsg("Please fill in all required fields.");
       return;
     }
-
     try {
       setLoading(true);
-      const config = {
-        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-      };
-
       if (id) {
-        await axios.put(`${API}/employees/${id}`, {
-          emp_id, name, email, role, department, employeeType, subDepartment,
-        }, config);
+        await axios.put(
+          `${API}/employees/${id}`,
+          {
+            name,
+            email,
+            role,
+            department,
+            employeeType,
+            subDepartment,
+          }
+        );
         setSuccessMsg("Employee Updated Successfully!");
       } else {
-        await axios.post(`${API}/create-employees`, {
-          emp_id, name, email, password, role, department, employeeType, subDepartment,
-        }, config);
+        await axios.post(
+          `${API}/create-employees`,
+          {
+            name,
+            email,
+            password,
+            role,
+            department,
+            employeeType,
+            subDepartment,
+          }
+        );
         setSuccessMsg("Employee Created Successfully!");
       }
 
       setTimeout(() => navigate("/admin/employees"), 2000);
     } catch (error) {
       console.error("❌ Save Error:", error);
-      
+
       const serverMsg = error.response?.data?.message;
       if (error.response?.status === 403) {
         setErrorMsg(serverMsg || "Access Denied: You do not have permission.");
@@ -188,41 +194,36 @@ function CreateEmployee() {
         <h2 style={title}>{id ? "Edit Employee" : "Create Employee"}</h2>
 
         {errorMsg && (
-          <div style={{
-            background: "rgba(239, 68, 68, 0.2)",
-            color: "#fca5a5",
-            padding: "10px",
-            borderRadius: "8px",
-            marginBottom: "15px",
-            textAlign: "center",
-            border: "1px solid rgba(239, 68, 68, 0.3)"
-          }}>
+          <div
+            style={{
+              background: "rgba(239, 68, 68, 0.2)",
+              color: "#fca5a5",
+              padding: "10px",
+              borderRadius: "8px",
+              marginBottom: "15px",
+              textAlign: "center",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+            }}
+          >
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div style={{
-            background: "rgba(34, 197, 94, 0.2)",
-            color: "#86efac",
-            padding: "10px",
-            borderRadius: "8px",
-            marginBottom: "15px",
-            textAlign: "center",
-            border: "1px solid rgba(34, 197, 94, 0.3)"
-          }}>
+          <div
+            style={{
+              background: "rgba(34, 197, 94, 0.2)",
+              color: "#86efac",
+              padding: "10px",
+              borderRadius: "8px",
+              marginBottom: "15px",
+              textAlign: "center",
+              border: "1px solid rgba(34, 197, 94, 0.3)",
+            }}
+          >
             {successMsg}
           </div>
         )}
-
-        <FormRow label="Employee ID" isMobile={isMobile}>
-          <input
-            placeholder="Enter Employee ID"
-            value={emp_id}
-            onChange={(e) => setEmpId(e.target.value)}
-            style={input}
-          />
-        </FormRow>
 
         <FormRow label="Name" isMobile={isMobile}>
           <input
@@ -349,7 +350,11 @@ function CreateEmployee() {
 
         <div style={buttonRow}>
           <button onClick={submitEmployee} style={btn} disabled={loading}>
-            {loading ? "Processing..." : (id ? "Update Employee" : "Create Employee")}
+            {loading
+              ? "Processing..."
+              : id
+                ? "Update Employee"
+                : "Create Employee"}
           </button>
 
           <button onClick={() => navigate("/admin/employees")} style={backBtn}>

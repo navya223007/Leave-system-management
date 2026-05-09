@@ -4,10 +4,10 @@ import { FaEdit } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
 function LeaveCard({ data = {}, onDelete, showActions = false }) {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
+  // Token handled by cookie
 
   const id = data.id;
   const status = data.status || "pending";
@@ -30,10 +30,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     try {
       await axios.put(
         `${API}/api/leaves/mark-read/${id}`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        {}
       );
 
       onDelete?.(id); // ✅ HERE (correct)
@@ -46,10 +43,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     try {
       await axios.put(
         `${API}/api/leaves/approve/${id}`,
-        {},
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        {}
       );
 
       onDelete?.(id); // ✅ HERE (correct)
@@ -66,10 +60,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     try {
       await axios.put(
         `${API}/api/leaves/reject/${id}`,
-        { reason },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { reason }
       );
 
       onDelete?.(id); // ✅ HERE (correct)

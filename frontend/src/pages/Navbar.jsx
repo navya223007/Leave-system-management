@@ -4,7 +4,6 @@ import {
   FaMoon,
   FaSun,
   FaSignOutAlt,
-  FaUserCircle,
 } from "react-icons/fa";
 
 function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
@@ -19,6 +18,9 @@ function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
         <button className="btn btn-light btn-sm" onClick={toggleSidebar}>
           <FaBars />
         </button>
+
+        {/* ✅ LOGO */}
+        <img src="/ses_logo.ico" alt="Logo" style={{ width: "35px", height: "35px", borderRadius: "50%", border: "1px solid white" }} />
 
         {/* ✅ DESKTOP TEXT */}
         <div className="text-white d-none d-md-block">
@@ -38,10 +40,10 @@ function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
       <div className="ms-auto d-flex align-items-center gap-2 gap-md-3">
         {/* ✅ USER ICON WITH HOVER */}
         <div className="position-relative user-hover">
-          <FaUserCircle
-            size={28}
-            className="text-white"
-            style={{ cursor: "pointer" }}
+          <img
+            src="/ses_logo.ico"
+            alt="User"
+            style={{ width: "30px", height: "30px", borderRadius: "50%", cursor: "pointer", border: "1px solid white" }}
           />
 
           {/* HOVER BOX */}

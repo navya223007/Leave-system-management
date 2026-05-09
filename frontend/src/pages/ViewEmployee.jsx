@@ -3,27 +3,15 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 
 function ViewEmployee() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const { id } = useParams();
   const navigate = useNavigate();
   const [emp, setEmp] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      alert("Please login again");
-      navigate("/");
-      return;
-    }
-
     axios
-      .get(`${API}/employees/${id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      .get(`${API}/employees/${id}`)
       .then((res) => {
         setEmp(res.data);
       })

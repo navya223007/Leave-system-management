@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
 import bgImage from "../assets/bgimage/login.jpg";
 
@@ -9,8 +10,9 @@ function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleLogin = async () => {
     try {
@@ -26,28 +28,13 @@ function Login() {
         password: password.trim(),
       });
 
-      const { user, token } = res.data;
+      const { user } = res.data;
 
-      // 🔥 SAFE ROLE CLEANING
-      const cleanUser = {
-        ...user,
-        role: (user.role || "").toLowerCase().trim(),
-      };
-
-      // 🔥 STORE TOKEN SAFELY
-      if (token) {
-        localStorage.setItem("token", token);
-        axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-      }
-
-      // 🔥 STORE USER
-      localStorage.setItem("user", JSON.stringify(cleanUser));
-
-      // 🔥 DEBUG (REMOVE LATER)
-      console.log("LOGIN SUCCESS USER:", cleanUser);
+      // 🔥 USE CONTEXT INSTEAD OF LOCALSTORAGE
+      login(user);
 
       // 🔥 FIXED NAVIGATION
-      if (cleanUser.role === "admin") {
+      if (user.role === "admin") {
         navigate("/admin/dashboard", { replace: true });
       } else {
         navigate("/employee", { replace: true });
@@ -89,6 +76,9 @@ function Login() {
           color: "white",
         }}
       >
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: "15px" }}>
+          <img src="/ses_logo.ico" alt="Logo" style={{ width: "80px", height: "80px", borderRadius: "50%" }} />
+        </div>
         <h2 style={{ textAlign: "center", marginBottom: "20px" }}>
           Employee Login
         </h2>

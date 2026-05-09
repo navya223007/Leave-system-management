@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext.jsx";
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -8,16 +9,15 @@ import { employeeMenu } from "./menuConfig";
 
 function EmployeeLayout() {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user, logout } = useAuth();
 
   const [isOpen, setIsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
 
   const toggleSidebar = () => setIsOpen(!isOpen);
 
-  const handleLogout = () => {
-    localStorage.clear();
-    delete axios.defaults.headers.common["Authorization"];
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
   };
 

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const [viewText, setViewText] = useState("");
   const [showViewModal, setShowViewModal] = useState(false);
@@ -16,7 +17,7 @@ function EmployeeDailyStatusReport() {
   const [editAssignedBy, setEditAssignedBy] = useState("");
   const [showEditModal, setShowEditModal] = useState(false);
 
-  const user = JSON.parse(localStorage.getItem("user")) || {};
+  const { user } = useAuth();
 
   // ✅ FETCH
   const fetchStatus = async () => {
@@ -25,13 +26,10 @@ function EmployeeDailyStatusReport() {
         `${API}/api/daily-status/report`,
         {
           params: {
-            emp_id: user.emp_id,
+            emp_id: user?.emp_id,
             month: selectedMonth,
             status: selectedStatus,
-          },
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+          }
         },
       );
 
@@ -69,12 +67,7 @@ function EmployeeDailyStatusReport() {
         project_name: editProject,
         subtask: editDescription,
         assigned_by: editAssignedBy,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      },
+      }
     );
     setShowEditModal(false);
     fetchStatus();

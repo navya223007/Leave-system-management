@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext.jsx";
 
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
@@ -13,7 +14,7 @@ function AdminLayout() {
   const [darkMode, setDarkMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user, logout } = useAuth();
 
   // ================= SCREEN DETECT =================
   useEffect(() => {
@@ -32,9 +33,8 @@ function AdminLayout() {
     setIsOpen(!isOpen);
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    delete axios.defaults.headers.common["Authorization"];
+  const handleLogout = async () => {
+    await logout();
     navigate("/");
   };
 

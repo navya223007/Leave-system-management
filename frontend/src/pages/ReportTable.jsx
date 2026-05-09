@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function ReportTable({ role }) {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const { user } = useAuth();
 
   const [reports, setReports] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -20,13 +21,7 @@ function ReportTable({ role }) {
   useEffect(() => {
     const fetchEmployees = async () => {
       if (role === "admin") {
-        const token = localStorage.getItem("token");
-
-        const res = await axios.get(`${API}/employees-reports`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await axios.get(`${API}/employees-reports`);
 
         setEmployees(res.data);
       }
@@ -37,9 +32,7 @@ function ReportTable({ role }) {
   // ================= FETCH REPORTS =================
   useEffect(() => {
     const fetchReports = async () => {
-      const token = localStorage.getItem("token");
-
-      const empIdToSend = role === "employee" ? user.emp_id : empId;
+      const empIdToSend = role === "employee" ? user?.emp_id : empId;
 
       const res = await axios.get(`${API}/api/leaves/report`, {
         params: {
@@ -47,10 +40,7 @@ function ReportTable({ role }) {
           emp_id: empIdToSend,
           month,
           status,
-        },
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        }
       });
 
       setReports(res.data);

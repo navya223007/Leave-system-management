@@ -1,61 +1,32 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function EmployeeDailyStatus() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
+  const { user } = useAuth();
   const [employee, setEmployee] = useState({});
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
   const [assignedBy, setAssignedBy] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetchEmployee();
-  }, []);
-
-  // const fetchEmployee = async () => {
-  //   try {
-  //     const user = JSON.parse(localStorage.getItem("user"));
-
-  //     if (!user) {
-  //       setLoading(false);
-  //       return;
-  //     }
-
-  //     const res = await axios.get(
-  //       `${API}/employees/by-emp/${user.emp_id}`,
-  //     );
-
-  //     setEmployee(res.data);
-  //     setLoading(false);
-  //   } catch (err) {
-  //     console.log(err);
-  //     setLoading(false);
-  //   }
-  // };
-  const fetchEmployee = () => {
-    const user = JSON.parse(localStorage.getItem("user"));
-
-    if (!user) return;
-
-    setEmployee({
-      name: user.name,
-      emp_id: user.emp_id,
-      department: user.department,
-    });
-
-    setLoading(false);
-  };
+    if (user) {
+      setEmployee({
+        name: user.name,
+        emp_id: user.emp_id,
+        department: user.department,
+      });
+    }
+  }, [user]);
   const submitStatus = async () => {
     try {
       if (!projectName || !description || !assignedBy) {
         alert("Please fill all fields");
         return;
       }
-
-      const user = JSON.parse(localStorage.getItem("user"));
-      const token = localStorage.getItem("token"); // 👈 IMPORTANT
 
       await axios.post(
         `${API}/api/daily-status`,
@@ -64,12 +35,7 @@ function EmployeeDailyStatus() {
           project_name: projectName,
           subtask: description,
           assigned_by: assignedBy,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`, // 👈 FIX
-          },
-        },
+        }
       );
 
       alert("Submitted successfully");

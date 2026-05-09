@@ -1,8 +1,13 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
 const ProtectedRoute = ({ children, role }) => {
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div>Loading session...</div>;
+  }
 
   if (!user) {
     return <Navigate to="/" replace />;

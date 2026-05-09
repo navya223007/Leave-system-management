@@ -3,8 +3,9 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
+
 function Employees() {
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
@@ -22,20 +23,12 @@ function Employees() {
     if (!confirmDelete) return;
 
     try {
-      await axios.delete(`${API}/employees/${id}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
+      await axios.delete(`${API}/employees/${id}`);
 
       alert("Deleted successfully");
 
       // ✅ refresh employees list
-      const res = await axios.get(`${API}/employees-reports`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
+      const res = await axios.get(`${API}/employees-reports`);
 
       setEmployees(res.data);
     } catch (err) {
@@ -51,20 +44,8 @@ function Employees() {
   };
   useEffect(() => {
     const loadEmployees = async () => {
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        alert("Please login again");
-        navigate("/");
-        return;
-      }
-
       try {
-        const res = await axios.get(`${API}/employees-reports`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await axios.get(`${API}/employees-reports`);
 
         setEmployees(res.data);
       } catch (error) {

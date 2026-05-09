@@ -7,7 +7,7 @@ function AdminDashboard() {
     approved: 0,
     rejected: 0,
   });
-  const API = "http://localhost:8000";
+  const API = "https://leaves.softelectronicsolutions.com";
 
   const fetchCounts = async () => {
     try {

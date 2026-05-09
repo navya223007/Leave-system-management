@@ -1,21 +1,17 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import LeaveCard from "./LeaveCard";
+import { useAuth } from "../context/AuthContext.jsx";
 
 function EmployeeDashboard() {
-  const API = "http://localhost:8000";
-  const user = JSON.parse(localStorage.getItem("user"));
+  const API = "https://leaves.softelectronicsolutions.com";
+  const { user } = useAuth();
   const [leaves, setLeaves] = useState([]);
-  const token = localStorage.getItem("token");
 
   // ================= FETCH =================
   const fetchLeaves = async () => {
     try {
-      const res = await axios.get(`${API}/api/leaves/employee/${user.emp_id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await axios.get(`${API}/api/leaves/employee/${user.emp_id}`);
 
       setLeaves(res.data);
     } catch (err) {
@@ -30,15 +26,7 @@ function EmployeeDashboard() {
   // ================= MARK AS VIEW =================
   const handleMarkRead = async (id) => {
     try {
-      await axios.put(
-        `${API}/api/leaves/mark-read/${id}`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
+      await axios.put(`${API}/api/leaves/mark-read/${id}`, {});
 
       fetchLeaves();
     } catch (err) {
