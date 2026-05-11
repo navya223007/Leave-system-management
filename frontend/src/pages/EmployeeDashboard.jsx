@@ -4,7 +4,7 @@ import LeaveCard from "./LeaveCard";
 import { useAuth } from "../context/AuthContext.jsx";
 
 function EmployeeDashboard() {
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
   const { user } = useAuth();
   const [leaves, setLeaves] = useState([]);
 

@@ -5,7 +5,7 @@ import { FaEye, FaEdit, FaTrash } from "react-icons/fa";
 
 
 function Employees() {
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
 
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);

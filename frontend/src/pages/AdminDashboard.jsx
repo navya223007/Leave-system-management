@@ -7,7 +7,7 @@ function AdminDashboard() {
     approved: 0,
     rejected: 0,
   });
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
 
   const fetchCounts = async () => {
     try {

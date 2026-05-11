@@ -3,7 +3,7 @@ import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 
 function ViewEmployee() {
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
 
   const { id } = useParams();
   const navigate = useNavigate();

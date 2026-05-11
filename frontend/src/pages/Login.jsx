@@ -10,7 +10,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
   const navigate = useNavigate();
   const { login } = useAuth();
 

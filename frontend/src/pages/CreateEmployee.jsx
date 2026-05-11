@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
 function CreateEmployee() {
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
 
   const navigate = useNavigate();
   const { id } = useParams();
@@ -80,6 +80,7 @@ function CreateEmployee() {
   }, []);
 
   const [name, setName] = useState("");
+  const [empId, setEmpId] = useState(""); // 🔥 NEW STATE FOR EMP ID
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -96,6 +97,7 @@ function CreateEmployee() {
         .then((res) => {
           const data = res.data;
           setName(data.name || "");
+          setEmpId(data.emp_id || ""); // 🔥 LOAD EMP ID
           setEmail(data.email || "");
           setRole(data.role || "employee");
           setDepartment(data.department || "");
@@ -123,7 +125,12 @@ function CreateEmployee() {
     setSuccessMsg("");
 
     if (!name || !email || (!id && !password)) {
-      setErrorMsg("Please fill in all required fields.");
+      setErrorMsg("Please fill in Name, Email and Password.");
+      return;
+    }
+
+    if (role === "employee" && (!department || !subDepartment || !employeeType)) {
+      setErrorMsg("Department, Sub Department, and Employee Type are required for employees.");
       return;
     }
     try {
@@ -132,6 +139,7 @@ function CreateEmployee() {
         await axios.put(
           `${API}/employees/${id}`,
           {
+            emp_id: empId, // 🔥 INCLUDE EMP ID
             name,
             email,
             role,
@@ -223,6 +231,16 @@ function CreateEmployee() {
           >
             {successMsg}
           </div>
+        )}
+
+        {id && (
+          <FormRow label="Employee ID" isMobile={isMobile}>
+            <input
+              value={empId}
+              readOnly
+              style={{ ...input, backgroundColor: "rgba(255,255,255,0.05)", cursor: "not-allowed" }}
+            />
+          </FormRow>
         )}
 
         <FormRow label="Name" isMobile={isMobile}>

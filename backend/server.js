@@ -10,31 +10,17 @@ const app = express();
 const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
 
 // ================= MIDDLEWARE =================
-const allowedOrigins = [
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-  "http://localhost:3001",
-  "http://127.0.0.1:3001",
-  "https://leaves.softelectronicsolutions.com",
-];
-
 app.use(
   cors({
-    origin: function (origin, callback) {
-      // Allow requests with no origin (like mobile apps or curl requests)
-      if (!origin) return callback(null, true);
-      
-      if (allowedOrigins.indexOf(origin) !== -1) {
-        callback(null, true);
-      } else {
-        console.log("🚫 CORS Blocked Origin:", origin);
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    origin: [
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "http://192.168.29.104:3000",
+      "http://192.168.29.104:3001",
+      "https://leaves.softelectronicsolutions.com",
+    ],
     credentials: true,
-  }),
+  })
 );
 
 app.use(cookieParser());
@@ -65,6 +51,7 @@ db.connect((err) => {
 // ================= TOKEN VERIFICATION =================
 const verifyToken = (req, res, next) => {
   try {
+    console.log("🍪 Cookies received:", req.cookies);
     const authHeader = req.headers.authorization;
     let token = req.cookies?.token;
 
@@ -102,6 +89,7 @@ const verifyToken = (req, res, next) => {
 
 // ================= AUTH APIs =================
 app.post("/login", (req, res) => {
+  console.log("🔑 Login Attempt:", req.body);
   const { emp_id, password } = req.body;
 
   if (!emp_id || !password) {
@@ -142,14 +130,13 @@ app.post("/login", (req, res) => {
         { expiresIn: "1d" },
       );
 
-      // 🔥 SET HTTP-ONLY COOKIE
       res.cookie("token", token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: false,
         sameSite: "lax",
-        maxAge: 24 * 60 * 60 * 1000, // 1 day
+        path: "/",          // 👈 IMPORTANT ADD THIS
+        maxAge: 24 * 60 * 60 * 1000,
       });
-
       res.json({
         message: "Login successful",
         user: {
@@ -181,11 +168,13 @@ app.get("/profile", verifyToken, (req, res) => {
 
 // ================= EMPLOYEE APIs =================
 app.post("/create-employees", verifyToken, (req, res) => {
+  console.log("📝 Create Employee Body:", req.body);
   const userRole = (req.user.role || "").toString().trim().toLowerCase();
+  console.log("👤 User Role:", userRole);
 
   if (userRole !== "admin") {
     return res.status(403).json({
-      message: "Access denied. Admin only.",
+      message: `Access denied. Admin only. Your role: ${userRole}`,
     });
   }
 
@@ -225,7 +214,7 @@ app.post("/create-employees", verifyToken, (req, res) => {
     SELECT emp_id
     FROM users
     WHERE emp_id LIKE 'EMP%'
-    ORDER BY id DESC
+    ORDER BY CAST(SUBSTRING(emp_id, 4) AS UNSIGNED) DESC
     LIMIT 1
   `;
 
@@ -551,6 +540,15 @@ app.get("/api/daily-status/report", verifyToken, (req, res) => {
   db.query(sql, params, (err, result) => {
     if (err) return res.status(500).json(err);
     res.json(result);
+  });
+});
+
+app.put("/api/daily-status/update/:id", verifyToken, (req, res) => {
+  const { project_name, subtask, assigned_by } = req.body;
+  const sql = "UPDATE daily_status SET project_name=?, subtask=?, assigned_by=? WHERE id=?";
+  db.query(sql, [project_name, subtask, assigned_by, req.params.id], (err) => {
+    if (err) return res.status(500).json(err);
+    res.json({ message: "Status updated successfully" });
   });
 });
 

@@ -6,7 +6,7 @@ function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
-  const API = "http://localhost:8000";
+  const API = process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
 
   const [viewText, setViewText] = useState("");
   const [showViewModal, setShowViewModal] = useState(false);

@@ -7,14 +7,16 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const API = "http://localhost:8000";
+  const API = `http://${window.location.hostname}:8000`;
 
   // Configure Axios defaults
   axios.defaults.withCredentials = true;
 
   const verifyUser = async () => {
     try {
-      const res = await axios.get(`${API}/api/auth/verify`);
+      const res = await axios.get(`${API}/api/auth/verify`, {
+        withCredentials: true,
+      });
       setUser(res.data.user);
     } catch (error) {
       setUser(null);
