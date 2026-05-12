@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useLocation } from "react-router-dom";
 
 function EmployeeDailyStatus() {
   const API = `http://${window.location.hostname}:8000`;
+
+  const location = useLocation();
+  const editData = location.state?.editData;
 
   const { user } = useAuth();
   const [employee, setEmployee] = useState({});
@@ -11,6 +15,7 @@ function EmployeeDailyStatus() {
   const [description, setDescription] = useState("");
   const [assignedBy, setAssignedBy] = useState("");
   const [loading, setLoading] = useState(false);
+  const [editId, setEditId] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -21,6 +26,15 @@ function EmployeeDailyStatus() {
       });
     }
   }, [user]);
+
+  useEffect(() => {
+    if (editData) {
+      setProjectName(editData.project_name || "");
+      setDescription(editData.subtask || "");
+      setAssignedBy(editData.assigned_by || "");
+      setEditId(editData.id);
+    }
+  }, [editData]);
   const submitStatus = async () => {
     try {
       if (!projectName || !description || !assignedBy) {
@@ -28,26 +42,50 @@ function EmployeeDailyStatus() {
         return;
       }
 
-      await axios.post(
-        `${API}/api/daily-status`,
-        {
+      // minimum 25 words validation
+      const wordCount = description.trim().split(/\s+/).length;
+
+      if (wordCount < 25) {
+        alert("Please describe more. Minimum 25 words required.");
+        return;
+      }
+
+      // START LOADING
+      setLoading(true);
+
+      // UPDATE
+      if (editId) {
+        await axios.put(`${API}/api/daily-status/update/${editId}`, {
+          project_name: projectName,
+          subtask: description,
+          assigned_by: assignedBy,
+        });
+
+        alert("Updated successfully");
+      } else {
+        // CREATE
+        await axios.post(`${API}/api/daily-status`, {
           emp_id: user.emp_id,
           project_name: projectName,
           subtask: description,
           assigned_by: assignedBy,
-        }
-      );
+        });
 
-      alert("Submitted successfully");
+        alert("Submitted successfully");
+      }
 
       setProjectName("");
       setDescription("");
       setAssignedBy("");
+      setEditId(null);
     } catch (err) {
       console.log(err);
+      alert("Server busy. Please try again.");
+    } finally {
+      // STOP LOADING
+      setLoading(false);
     }
   };
-
   if (loading) {
     return (
       <div className="d-flex justify-content-center align-items-center vh-100 text-muted">
@@ -115,12 +153,14 @@ function EmployeeDailyStatus() {
               className="form-control"
               placeholder="Write detailed work description..."
             />
+
+            <small className="text-muted">Minimum 25 words required</small>
           </div>
 
           {/* BUTTON */}
           <div className="text-end">
             <button onClick={submitStatus} className="btn btn-primary px-4">
-              Submit Status
+              {editId ? "Update Status" : "Submit Status"}
             </button>
           </div>
         </div>

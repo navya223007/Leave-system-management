@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNavigate } from "react-router-dom";
 
 function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
-  const API = process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
+  const navigate = useNavigate();
+  const API =
+    process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
 
   const [viewText, setViewText] = useState("");
   const [showViewModal, setShowViewModal] = useState(false);
@@ -22,16 +25,13 @@ function EmployeeDailyStatusReport() {
   // ✅ FETCH
   const fetchStatus = async () => {
     try {
-      const res = await axios.get(
-        `${API}/api/daily-status/report`,
-        {
-          params: {
-            emp_id: user?.emp_id,
-            month: selectedMonth,
-            status: selectedStatus,
-          }
+      const res = await axios.get(`${API}/api/daily-status/report`, {
+        params: {
+          emp_id: user?.emp_id,
+          month: selectedMonth,
+          status: selectedStatus,
         },
-      );
+      });
 
       setStatusList(res.data);
     } catch (err) {
@@ -51,24 +51,23 @@ function EmployeeDailyStatusReport() {
   };
 
   // EDIT
+  // EDIT
   const handleEdit = (item) => {
-    setEditId(item.id);
-    setEditProject(item.project_name);
-    setEditDescription(item.subtask);
-    setEditAssignedBy(item.assigned_by || "");
-    setShowEditModal(true);
+    // navigate to EmployeeDailyStatus page with data
+    navigate("/employee/daily-status", {
+      state: {
+        editData: item,
+      },
+    });
   };
 
   // UPDATE
   const handleUpdate = async () => {
-    await axios.put(
-      `${API}/api/daily-status/update/${editId}`,
-      {
-        project_name: editProject,
-        subtask: editDescription,
-        assigned_by: editAssignedBy,
-      }
-    );
+    await axios.put(`${API}/api/daily-status/update/${editId}`, {
+      project_name: editProject,
+      subtask: editDescription,
+      assigned_by: editAssignedBy,
+    });
     setShowEditModal(false);
     fetchStatus();
   };
@@ -163,10 +162,23 @@ function EmployeeDailyStatusReport() {
                   <tr key={item.id} className="text-center">
                     <td className="text-start px-3">{item.project_name}</td>
                     <td>{item.assigned_by || "-"}</td>
-                    <td className="text-start px-3">{item.subtask}</td>
+                    <td className="text-start px-3">
+                      {item.subtask?.length > 40 ? (
+                        <>
+                          {item.subtask.substring(0, 40)}...
+                          <button
+                            className="btn btn-link btn-sm p-0 ms-1"
+                            onClick={() => handleView(item.subtask)}
+                          >
+                            Read More
+                          </button>
+                        </>
+                      ) : (
+                        item.subtask
+                      )}
+                    </td>
                     <td>{new Date(item.status_date).toLocaleDateString()}</td>
                     <td>{getStatusBadge(item.status)}</td>
-
                     <td>
                       <div className="d-flex flex-wrap gap-2 justify-content-center">
                         <button
@@ -176,12 +188,14 @@ function EmployeeDailyStatusReport() {
                           View
                         </button>
 
-                        <button
-                          className="btn btn-sm btn-outline-success"
-                          onClick={() => handleEdit(item)}
-                        >
-                          Edit
-                        </button>
+                        {item.status === "pending" && (
+                          <button
+                            className="btn btn-sm btn-outline-success"
+                            onClick={() => handleEdit(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
