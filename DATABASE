@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS users (
   employeeType VARCHAR(50),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE users
+ADD designation VARCHAR(20);
 
 -- =========================
 -- LEAVES
@@ -71,6 +73,22 @@ CREATE TABLE IF NOT EXISTS daily_status (
     REFERENCES users(emp_id)
     ON DELETE CASCADE
 );
+
+INSERT INTO users (
+  emp_id,
+  name,
+  email,
+  password,
+  role
+)
+VALUES (
+  'ADMIN001',
+  'System Admin',
+  'admin@gmail.com',
+  'ADMIN123',
+  'admin'
+);
+
 select *from users;
 SELECT *FROM  leaves;
 select *from daily_status;

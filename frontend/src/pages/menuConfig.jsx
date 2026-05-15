@@ -5,10 +5,15 @@ import {
   FaClock,
   FaFileAlt,
   FaUser,
-  FaTasks, // NEW
-  FaEye, // NEW
+  FaTasks,
+  FaEye,
+  FaIdCard,
 } from "react-icons/fa";
+
 import { FaClipboardList } from "react-icons/fa";
+
+
+// ================= ADMIN MENU =================
 
 export const adminMenu = [
   {
@@ -16,28 +21,47 @@ export const adminMenu = [
     path: "/admin",
     icon: FaTachometerAlt,
   },
+
   {
     label: "Create Employee",
     path: "/admin/create-employees",
     icon: FaUserPlus,
   },
+
   {
     label: "Employees",
     path: "/admin/employees",
     icon: FaUsers,
   },
+
   {
     label: "Pending Leaves",
     path: "/admin/leaves",
     icon: FaClock,
   },
+
   {
-    label: "leaves Reports",
+    label: "Leaves Reports",
     path: "/admin/admin-reports",
     icon: FaFileAlt,
   },
-  { label: "Employee Status", path: "/admin/employee-status", icon: FaEye },
+
+  {
+    label: "Employee Status",
+    path: "/admin/employee-status",
+    icon: FaEye,
+  },
+
+  // ✅ NEW
+  {
+    label: "Employee Details",
+    path: "/admin/employee-details",
+    icon: FaIdCard,
+  },
 ];
+
+
+// ================= EMPLOYEE MENU =================
 
 export const employeeMenu = [
   {
@@ -45,26 +69,35 @@ export const employeeMenu = [
     path: "/employee",
     icon: FaTachometerAlt,
   },
-  // {
-  //   label: "My Profile",
-  //   path: "/employee/profile",
-  //   icon: FaUser,
-  // },
+
   {
     label: "Apply Leave",
     path: "/employee/leave",
     icon: FaClock,
   },
+
   {
     label: "My Reports",
     path: "/employee/employee-reports",
     icon: FaFileAlt,
   },
-  // ✅ NEW
-  { label: "Daily Status", path: "/employee/daily-status", icon: FaTasks },
+
+  {
+    label: "Daily Status",
+    path: "/employee/daily-status",
+    icon: FaTasks,
+  },
+
   {
     label: "Daily Status Report",
     path: "/employee/daily-status-report",
     icon: FaClipboardList,
+  },
+
+  // ✅ NEW
+  {
+    label: "My Details",
+    path: "/employee/my-details",
+    icon: FaUser,
   },
 ];

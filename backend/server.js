@@ -209,28 +209,50 @@ app.post("/create-employees", verifyToken, (req, res) => {
   }
 
   // ================= GET LAST EMPLOYEE ID =================
+  // ================= DESIGNATION PREFIX =================
+
+  const designationPrefixMap = {
+    TE: "SES-TE",
+    SE: "SES-SE",
+    HR: "SES-HR",
+    TST: "SES-TST",
+  };
+
+  const prefix = designationPrefixMap[d.designation];
+
+  if (!prefix) {
+    return res.status(400).json({
+      message: "Invalid designation selected",
+    });
+  }
+
+  // ================= GET LAST EMPLOYEE ID =================
 
   const getLastIdSql = `
-    SELECT emp_id
-    FROM users
-    WHERE emp_id LIKE 'EMP%'
-    ORDER BY CAST(SUBSTRING(emp_id, 4) AS UNSIGNED) DESC
-    LIMIT 1
-  `;
-
+  SELECT emp_id
+  FROM users
+  WHERE emp_id LIKE '${prefix}%'
+  ORDER BY emp_id DESC
+  LIMIT 1
+`;
   db.query(getLastIdSql, (err, result) => {
     if (err) {
       return res.status(500).json(err);
     }
 
-    let nextEmpId = "EMP001";
+    let nextEmpId = `${prefix}001`;
 
     if (result.length > 0) {
       const lastEmpId = result[0].emp_id;
 
-      const number = parseInt(lastEmpId.replace("EMP", "")) + 1;
+      const lastNumber = parseInt(
+        lastEmpId.replace(prefix, "")
+      );
 
-      nextEmpId = `EMP${String(number).padStart(3, "0")}`;
+      const nextNumber = lastNumber + 1;
+
+      nextEmpId =
+        `${prefix}${String(nextNumber).padStart(3, "0")}`;
     }
 
     // ================= INSERT USER =================
@@ -283,13 +305,27 @@ app.post("/create-employees", verifyToken, (req, res) => {
 });
 
 app.get("/employees-reports", verifyToken, (req, res) => {
-  db.query(
-    "SELECT id, emp_id, name, email, role, department, subDepartment, employeeType FROM users",
-    (err, result) => {
-      if (err) return res.status(500).json(err);
-      res.json(result);
-    },
-  );
+  const sql = `
+    SELECT 
+      id,
+      emp_id,
+      name,
+      email,
+      password,
+      role,
+      department,
+      subDepartment,
+      employeeType
+    FROM users
+    ORDER BY emp_id ASC
+  `;
+
+
+  db.query(sql, (err, result) => {
+    if (err) return res.status(500).json(err);
+
+    res.json(result);
+  });
 });
 
 app.get("/employees/:id", verifyToken, (req, res) => {
@@ -303,29 +339,93 @@ app.get("/employees/:id", verifyToken, (req, res) => {
 
 app.put("/employees/:id", verifyToken, (req, res) => {
   const d = req.body;
-  const sql = `
-    UPDATE users 
-    SET emp_id=?, name=?, email=?, role=?, department=?, subDepartment=?, employeeType=? 
-    WHERE id=?
+
+  const designationPrefixMap = {
+    TE: "SES-TE",
+    SE: "SES-SE",
+    HR: "SES-HR",
+    TST: "SES-TST",
+  };
+
+  const prefix = designationPrefixMap[d.designation];
+
+  if (!prefix) {
+    return res.status(400).json({
+      message: "Invalid designation selected",
+    });
+  }
+
+  // GET LAST EMPLOYEE ID OF SAME PREFIX
+  const getLastIdSql = `
+    SELECT emp_id
+    FROM users
+    WHERE emp_id LIKE ?
+    ORDER BY emp_id DESC
+    LIMIT 1
   `;
 
-  db.query(
-    sql,
-    [
-      d.emp_id,
-      d.name,
-      d.email,
-      d.role,
-      d.department,
-      d.subDepartment,
-      d.employeeType,
-      req.params.id,
-    ],
-    (err) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Employee updated successfully" });
-    },
-  );
+  db.query(getLastIdSql, [`${prefix}%`], (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json(err);
+    }
+
+    let nextEmpId = `${prefix}001`;
+
+    if (result.length > 0) {
+      const lastEmpId = result[0].emp_id;
+
+      const lastNumber = parseInt(
+        lastEmpId.replace(prefix, "")
+      );
+
+      const nextNumber = lastNumber + 1;
+
+      nextEmpId =
+        `${prefix}${String(nextNumber).padStart(3, "0")}`;
+    }
+
+    // UPDATE USER
+    const sql = `
+      UPDATE users 
+      SET 
+        emp_id=?,
+        designation=?,
+        name=?,
+        email=?,
+        role=?,
+        department=?,
+        subDepartment=?,
+        employeeType=?
+      WHERE id=?
+    `;
+
+    db.query(
+      sql,
+      [
+        nextEmpId,
+        d.designation,
+        d.name,
+        d.email,
+        d.role,
+        d.department,
+        d.subDepartment,
+        d.employeeType,
+        req.params.id,
+      ],
+      (err) => {
+        if (err) {
+          console.log(err);
+          return res.status(500).json(err);
+        }
+
+        res.json({
+          message: "Employee updated successfully",
+          emp_id: nextEmpId,
+        });
+      }
+    );
+  });
 });
 
 app.delete("/employees/:id", verifyToken, (req, res) => {

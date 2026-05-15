@@ -96,6 +96,7 @@ function CreateEmployee() {
         .get(`${API}/employees/${id}`)
         .then((res) => {
           const data = res.data;
+          setDesignation(data.designation || "");
           setName(data.name || "");
           setEmpId(data.emp_id || ""); // 🔥 LOAD EMP ID
           setEmail(data.email || "");
@@ -118,6 +119,7 @@ function CreateEmployee() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [designation, setDesignation] = useState("");
 
   // SUBMIT
   const submitEmployee = async () => {
@@ -126,6 +128,10 @@ function CreateEmployee() {
 
     if (!name || !email || (!id && !password)) {
       setErrorMsg("Please fill in Name, Email and Password.");
+      return;
+    }
+    if (!designation) {
+      setErrorMsg("Please select designation");
       return;
     }
 
@@ -139,7 +145,8 @@ function CreateEmployee() {
         await axios.put(
           `${API}/employees/${id}`,
           {
-            emp_id: empId, // 🔥 INCLUDE EMP ID
+            emp_id: empId,
+            designation, // 🔥 INCLUDE EMP ID
             name,
             email,
             role,
@@ -153,6 +160,7 @@ function CreateEmployee() {
         await axios.post(
           `${API}/create-employees`,
           {
+            designation, // ✅ ADD THIS
             name,
             email,
             password,
@@ -242,6 +250,36 @@ function CreateEmployee() {
             />
           </FormRow>
         )}
+
+        {/* EMPLOYE IDS END */}
+        <FormRow label="Designation" isMobile={isMobile}>
+          <select
+            value={designation}
+            onChange={(e) => setDesignation(e.target.value)}
+            style={input}
+          >
+            <option style={optionStyle} value="">
+              Select Designation
+            </option>
+
+            <option style={optionStyle} value="TE">
+              Trainee Engineer
+            </option>
+
+            <option style={optionStyle} value="SE">
+              Software Engineer
+            </option>
+
+            <option style={optionStyle} value="HR">
+              Hardware Engineer
+            </option>
+
+            <option style={optionStyle} value="TST">
+              Testing Engineer
+            </option>
+          </select>
+        </FormRow>
+
 
         <FormRow label="Name" isMobile={isMobile}>
           <input
