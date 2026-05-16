@@ -20,7 +20,7 @@ app.use(
       "https://leaves.softelectronicsolutions.com",
     ],
     credentials: true,
-  })
+  }),
 );
 
 app.use(cookieParser());
@@ -60,9 +60,7 @@ const verifyToken = (req, res, next) => {
     }
 
     if (!token) {
-      return res
-        .status(401)
-        .json({ message: "Access denied. Please login." });
+      return res.status(401).json({ message: "Access denied. Please login." });
     }
 
     jwt.verify(token, SECRET_KEY, (err, decoded) => {
@@ -73,14 +71,20 @@ const verifyToken = (req, res, next) => {
       }
 
       // 🔥 VERIFY AGAINST DATABASE (TOTAL TAKEN DATABASE)
-      db.query("SELECT id, emp_id, name, role, department FROM users WHERE id = ?", [decoded.id], (dbErr, results) => {
-        if (dbErr || results.length === 0) {
-          return res.status(403).json({ message: "User not found or session invalid" });
-        }
+      db.query(
+        "SELECT id, emp_id, name, role, department FROM users WHERE id = ?",
+        [decoded.id],
+        (dbErr, results) => {
+          if (dbErr || results.length === 0) {
+            return res
+              .status(403)
+              .json({ message: "User not found or session invalid" });
+          }
 
-        req.user = results[0];
-        next();
-      });
+          req.user = results[0];
+          next();
+        },
+      );
     });
   } catch (error) {
     res.status(500).json({ message: "Token verification failed" });
@@ -134,7 +138,7 @@ app.post("/login", (req, res) => {
         httpOnly: true,
         secure: false,
         sameSite: "lax",
-        path: "/",          // 👈 IMPORTANT ADD THIS
+        path: "/", // 👈 IMPORTANT ADD THIS
         maxAge: 24 * 60 * 60 * 1000,
       });
       res.json({
@@ -144,8 +148,8 @@ app.post("/login", (req, res) => {
           name: user.name,
           emp_id: user.emp_id,
           role: String(user.role).trim().toLowerCase(),
-          department: user.department
-        }
+          department: user.department,
+        },
       });
     },
   );
@@ -245,14 +249,11 @@ app.post("/create-employees", verifyToken, (req, res) => {
     if (result.length > 0) {
       const lastEmpId = result[0].emp_id;
 
-      const lastNumber = parseInt(
-        lastEmpId.replace(prefix, "")
-      );
+      const lastNumber = parseInt(lastEmpId.replace(prefix, ""));
 
       const nextNumber = lastNumber + 1;
 
-      nextEmpId =
-        `${prefix}${String(nextNumber).padStart(3, "0")}`;
+      nextEmpId = `${prefix}${String(nextNumber).padStart(3, "0")}`;
     }
 
     // ================= INSERT USER =================
@@ -320,7 +321,6 @@ app.get("/employees-reports", verifyToken, (req, res) => {
     ORDER BY emp_id ASC
   `;
 
-
   db.query(sql, (err, result) => {
     if (err) return res.status(500).json(err);
 
@@ -375,14 +375,11 @@ app.put("/employees/:id", verifyToken, (req, res) => {
     if (result.length > 0) {
       const lastEmpId = result[0].emp_id;
 
-      const lastNumber = parseInt(
-        lastEmpId.replace(prefix, "")
-      );
+      const lastNumber = parseInt(lastEmpId.replace(prefix, ""));
 
       const nextNumber = lastNumber + 1;
 
-      nextEmpId =
-        `${prefix}${String(nextNumber).padStart(3, "0")}`;
+      nextEmpId = `${prefix}${String(nextNumber).padStart(3, "0")}`;
     }
 
     // UPDATE USER
@@ -423,7 +420,7 @@ app.put("/employees/:id", verifyToken, (req, res) => {
           message: "Employee updated successfully",
           emp_id: nextEmpId,
         });
-      }
+      },
     );
   });
 });
@@ -645,7 +642,8 @@ app.get("/api/daily-status/report", verifyToken, (req, res) => {
 
 app.put("/api/daily-status/update/:id", verifyToken, (req, res) => {
   const { project_name, subtask, assigned_by } = req.body;
-  const sql = "UPDATE daily_status SET project_name=?, subtask=?, assigned_by=? WHERE id=?";
+  const sql =
+    "UPDATE daily_status SET project_name=?, subtask=?, assigned_by=? WHERE id=?";
   db.query(sql, [project_name, subtask, assigned_by, req.params.id], (err) => {
     if (err) return res.status(500).json(err);
     res.json({ message: "Status updated successfully" });
@@ -673,6 +671,422 @@ app.put("/api/daily-status/reject/:id", verifyToken, (req, res) => {
     },
   );
 });
+
+// ======================================================
+// CREATE UPLOAD FOLDERS
+// ======================================================
+
+const folders = ["uploads", "uploads/aadhaar", "uploads/pan", "uploads/bank"];
+
+folders.forEach((folder) => {
+  if (!fs.existsSync(folder)) {
+    fs.mkdirSync(folder, { recursive: true });
+  }
+});
+
+// ======================================================
+// MULTER STORAGE
+// ======================================================
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    if (file.fieldname === "aadhaar_file") {
+      cb(null, "uploads/aadhaar");
+    } else if (file.fieldname === "pan_file") {
+      cb(null, "uploads/pan");
+    } else {
+      cb(null, "uploads/bank");
+    }
+  },
+
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + "-" + file.originalname);
+  },
+});
+
+// ======================================================
+// FILE FILTER
+// ======================================================
+
+const upload = multer({
+  storage,
+
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      "application/pdf",
+      "image/png",
+      "image/jpg",
+      "image/jpeg",
+    ];
+
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF and Images allowed"));
+    }
+  },
+});
+
+// ======================================================
+// STATIC FILES
+// ======================================================
+
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+// ======================================================
+// SAVE EMPLOYEE PERSONAL DETAILS
+// ======================================================
+
+app.post(
+  "/api/personal-details",
+
+  upload.fields([
+    {
+      name: "aadhaar_file",
+      maxCount: 1,
+    },
+
+    {
+      name: "pan_file",
+      maxCount: 1,
+    },
+
+    {
+      name: "bank_file",
+      maxCount: 1,
+    },
+  ]),
+
+  (req, res) => {
+    try {
+      const d = req.body;
+
+      // ==========================================
+      // APPRAISAL CALCULATION
+      // ==========================================
+
+      const joiningDate = new Date(d.date_of_joining);
+
+      const today = new Date();
+
+      let lastAppraisal = new Date(joiningDate);
+
+      while (lastAppraisal <= today) {
+        lastAppraisal.setFullYear(lastAppraisal.getFullYear() + 1);
+      }
+
+      const nextAppraisal = new Date(lastAppraisal);
+
+      lastAppraisal.setFullYear(lastAppraisal.getFullYear() - 1);
+
+      // ==========================================
+      // INSERT QUERY
+      // ==========================================
+
+      const sql = `
+
+            INSERT INTO employee_personal_details (
+
+                emp_id,
+
+                aadhaar_number,
+
+                pan_number,
+
+                date_of_birth,
+
+                date_of_joining,
+
+                bank_account_number,
+
+                ifsc_code,
+
+                aadhaar_file,
+
+                pan_file,
+
+                bank_file,
+
+                last_appraisal_date,
+
+                next_appraisal_date
+
+            )
+
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+            `;
+
+      db.query(
+        sql,
+
+        [
+          d.emp_id,
+
+          d.aadhaar_number,
+
+          d.pan_number,
+
+          d.date_of_birth,
+
+          d.date_of_joining,
+
+          d.bank_account_number,
+
+          d.ifsc_code,
+
+          req.files?.aadhaar_file?.[0]?.filename || null,
+
+          req.files?.pan_file?.[0]?.filename || null,
+
+          req.files?.bank_file?.[0]?.filename || null,
+
+          lastAppraisal,
+
+          nextAppraisal,
+        ],
+
+        (err, result) => {
+          if (err) {
+            console.log(err);
+
+            return res.status(500).json({
+              message: "Database Error",
+              error: err,
+            });
+          }
+
+          res.status(201).json({
+            message: "Personal Details Saved Successfully",
+
+            id: result.insertId,
+          });
+        },
+      );
+    } catch (error) {
+      console.log(error);
+
+      res.status(500).json({
+        message: "Server Error",
+      });
+    }
+  },
+);
+
+// ======================================================
+// GET ALL EMPLOYEE PERSONAL DETAILS
+// ======================================================
+
+app.get(
+  "/api/personal-details",
+
+  (req, res) => {
+    const sql = `
+
+        SELECT *
+
+        FROM employee_personal_details
+
+        ORDER BY created_at DESC
+        `;
+
+    db.query(sql, (err, result) => {
+      if (err) {
+        return res.status(500).json(err);
+      }
+
+      res.json(result);
+    });
+  },
+);
+
+// ======================================================
+// GET SINGLE EMPLOYEE DETAILS
+// ======================================================
+
+app.get(
+  "/api/personal-details/:emp_id",
+
+  (req, res) => {
+    const sql = `
+
+        SELECT *
+
+        FROM employee_personal_details
+
+        WHERE emp_id=?
+        `;
+
+    db.query(
+      sql,
+
+      [req.params.emp_id],
+
+      (err, result) => {
+        if (err) {
+          return res.status(500).json(err);
+        }
+
+        if (result.length === 0) {
+          return res.status(404).json({
+            message: "Employee not found",
+          });
+        }
+
+        res.json(result[0]);
+      },
+    );
+  },
+);
+
+// ======================================================
+// UPDATE PERSONAL DETAILS
+// ======================================================
+
+app.put(
+  "/api/personal-details/:emp_id",
+
+  upload.fields([
+    {
+      name: "aadhaar_file",
+      maxCount: 1,
+    },
+
+    {
+      name: "pan_file",
+      maxCount: 1,
+    },
+
+    {
+      name: "bank_file",
+      maxCount: 1,
+    },
+  ]),
+
+  (req, res) => {
+    const d = req.body;
+
+    const joiningDate = new Date(d.date_of_joining);
+
+    const today = new Date();
+
+    let lastAppraisal = new Date(joiningDate);
+
+    while (lastAppraisal <= today) {
+      lastAppraisal.setFullYear(lastAppraisal.getFullYear() + 1);
+    }
+
+    const nextAppraisal = new Date(lastAppraisal);
+
+    lastAppraisal.setFullYear(lastAppraisal.getFullYear() - 1);
+
+    const sql = `
+
+        UPDATE employee_personal_details
+
+        SET
+
+        aadhaar_number=?,
+
+        pan_number=?,
+
+        date_of_birth=?,
+
+        date_of_joining=?,
+
+        bank_account_number=?,
+
+        ifsc_code=?,
+
+        aadhaar_file=?,
+
+        pan_file=?,
+
+        bank_file=?,
+
+        last_appraisal_date=?,
+
+        next_appraisal_date=?
+
+        WHERE emp_id=?
+        `;
+
+    db.query(
+      sql,
+
+      [
+        d.aadhaar_number,
+
+        d.pan_number,
+
+        d.date_of_birth,
+
+        d.date_of_joining,
+
+        d.bank_account_number,
+
+        d.ifsc_code,
+
+        req.files?.aadhaar_file?.[0]?.filename || d.old_aadhaar_file,
+
+        req.files?.pan_file?.[0]?.filename || d.old_pan_file,
+
+        req.files?.bank_file?.[0]?.filename || d.old_bank_file,
+
+        lastAppraisal,
+
+        nextAppraisal,
+
+        req.params.emp_id,
+      ],
+
+      (err) => {
+        if (err) {
+          console.log(err);
+
+          return res.status(500).json(err);
+        }
+
+        res.json({
+          message: "Employee Details Updated Successfully",
+        });
+      },
+    );
+  },
+);
+
+// ======================================================
+// DELETE EMPLOYEE PERSONAL DETAILS
+// ======================================================
+
+app.delete(
+  "/api/personal-details/:emp_id",
+
+  (req, res) => {
+    const sql = `
+
+        DELETE FROM employee_personal_details
+
+        WHERE emp_id=?
+        `;
+
+    db.query(
+      sql,
+
+      [req.params.emp_id],
+
+      (err) => {
+        if (err) {
+          return res.status(500).json(err);
+        }
+
+        res.json({
+          message: "Employee Deleted Successfully",
+        });
+      },
+    );
+  },
+);
 
 // ================= STATIC FILES =================
 app.use(express.static(path.join(__dirname, "../frontend/build")));

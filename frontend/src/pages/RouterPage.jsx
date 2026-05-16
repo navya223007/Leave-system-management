@@ -22,20 +22,34 @@ import AdminEmployeeStatus from "./AdminEmployeeStatus";
 import EmployeeDailyStatus from "./EmployeeDailyStatus";
 import EmployeeDailyStatusReport from "./EmployeeDailyStatusReport";
 
+// ======================================================
+// PERSONAL DETAILS PAGES
+// ======================================================
+
 import EmployeePersonalDetails from "./EmployeePersonalDetails";
+
+import CreateEmployeePersonalDetails from "./CreateEmployeePersonalDetails";
+
+import PersonalDetailsList from "./PersonalDetailsList";
+
+import ReadEmployeePersonalDetails from "./ReadEmployeePersonalDetails";
+
+import EditEmployeePersonalDetails from "./EditEmployeePersonalDetails";
 
 import ProtectedRoute from "./ProtectedRoute";
 
 function RouterPage() {
   return (
     <Routes>
-
+      {/* ====================================================== */}
       {/* LOGIN */}
+      {/* ====================================================== */}
+
       <Route path="/" element={<Login />} />
 
-
-
-      {/* ================= ADMIN ROUTES ================= */}
+      {/* ====================================================== */}
+      {/* ADMIN ROUTES */}
+      {/* ====================================================== */}
 
       <Route
         path="/admin"
@@ -45,69 +59,64 @@ function RouterPage() {
           </ProtectedRoute>
         }
       >
-
         {/* DEFAULT */}
         <Route index element={<Navigate to="dashboard" />} />
 
         {/* DASHBOARD */}
-        <Route
-          path="dashboard"
-          element={<AdminDashboard />}
-        />
+        <Route path="dashboard" element={<AdminDashboard />} />
 
         {/* CREATE EMPLOYEE */}
-        <Route
-          path="create-employees"
-          element={<CreateEmployee />}
-        />
+        <Route path="create-employees" element={<CreateEmployee />} />
 
         {/* EMPLOYEES */}
-        <Route
-          path="employees"
-          element={<Employees />}
-        />
+        <Route path="employees" element={<Employees />} />
 
         {/* EDIT EMPLOYEE */}
-        <Route
-          path="employees/edit/:id"
-          element={<CreateEmployee />}
-        />
+        <Route path="employees/edit/:id" element={<CreateEmployee />} />
 
         {/* VIEW EMPLOYEE */}
-        <Route
-          path="employees/view/:id"
-          element={<ViewEmployee />}
-        />
+        <Route path="employees/view/:id" element={<ViewEmployee />} />
 
         {/* LEAVES */}
-        <Route
-          path="leaves"
-          element={<PendingLeaves />}
-        />
+        <Route path="leaves" element={<PendingLeaves />} />
 
         {/* REPORTS */}
-        <Route
-          path="admin-reports"
-          element={<AdminPageReport />}
-        />
+        <Route path="admin-reports" element={<AdminPageReport />} />
 
         {/* EMPLOYEE STATUS */}
+        <Route path="employee-status" element={<AdminEmployeeStatus />} />
+
+        {/* ====================================================== */}
+        {/* EMPLOYEE PERSONAL DETAILS - ADMIN */}
+        {/* ====================================================== */}
+        {/* EMPLOYEE PERSONAL DETAILS HOME */}
+        <Route path="employee-details" element={<EmployeePersonalDetails />} />
+
+        {/* CREATE PERSONAL DETAILS */}
         <Route
-          path="employee-status"
-          element={<AdminEmployeeStatus />}
+          path="employee-details/create"
+          element={<CreateEmployeePersonalDetails />}
         />
 
-        {/* EMPLOYEE DETAILS */}
+        {/* PERSONAL DETAILS LIST */}
+        <Route path="employee-details/list" element={<PersonalDetailsList />} />
+
+        {/* READ PERSONAL DETAILS */}
         <Route
-          path="employee-details"
-          element={<EmployeePersonalDetails />}
+          path="employee-details/read/:emp_id"
+          element={<ReadEmployeePersonalDetails />}
         />
 
+        {/* EDIT PERSONAL DETAILS */}
+        <Route
+          path="employee-details/edit/:emp_id"
+          element={<EditEmployeePersonalDetails />}
+        />
       </Route>
 
-
-
-      {/* ================= EMPLOYEE ROUTES ================= */}
+      {/* ====================================================== */}
+      {/* EMPLOYEE ROUTES */}
+      {/* ====================================================== */}
 
       <Route
         path="/employee"
@@ -117,30 +126,17 @@ function RouterPage() {
           </ProtectedRoute>
         }
       >
-
         {/* DASHBOARD */}
-        <Route
-          index
-          element={<EmployeeDashboard />}
-        />
+        <Route index element={<EmployeeDashboard />} />
 
         {/* APPLY LEAVE */}
-        <Route
-          path="leave"
-          element={<ApplyLeave />}
-        />
+        <Route path="leave" element={<ApplyLeave />} />
 
         {/* REPORT */}
-        <Route
-          path="employee-reports"
-          element={<EmployeReport />}
-        />
+        <Route path="employee-reports" element={<EmployeReport />} />
 
         {/* DAILY STATUS */}
-        <Route
-          path="daily-status"
-          element={<EmployeeDailyStatus />}
-        />
+        <Route path="daily-status" element={<EmployeeDailyStatus />} />
 
         {/* DAILY STATUS REPORT */}
         <Route
@@ -148,22 +144,30 @@ function RouterPage() {
           element={<EmployeeDailyStatusReport />}
         />
 
-        {/* MY DETAILS */}
-        <Route
-          path="my-details"
-          element={<EmployeePersonalDetails />}
-        />
+        {/* ====================================================== */}
+        {/* MY PERSONAL DETAILS - EMPLOYEE */}
+        {/* ====================================================== */}
 
+        <Route path="my-details" element={<EmployeePersonalDetails />}>
+          {/* EMPLOYEE ONLY READ */}
+          <Route index element={<ReadEmployeePersonalDetails />} />
+
+          {/* EMPLOYEE ONLY EDIT */}
+          <Route
+            path="edit/:emp_id"
+            element={<EditEmployeePersonalDetails />}
+          />
+        </Route>
       </Route>
 
+      {/* ====================================================== */}
+      {/* PAGE NOT FOUND */}
+      {/* ====================================================== */}
 
-
-      {/* FALLBACK */}
       <Route
         path="*"
-        element={<h2>Page Not Found</h2>}
+        element={<h2 className="text-center mt-5">Page Not Found</h2>}
       />
-
     </Routes>
   );
 }
