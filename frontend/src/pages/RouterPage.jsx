@@ -99,7 +99,10 @@ function RouterPage() {
         />
 
         {/* PERSONAL DETAILS LIST */}
-        <Route path="employee-details/list" element={<PersonalDetailsList />} />
+        <Route
+          path="employee-details-personal/list"
+          element={<PersonalDetailsList />}
+        />
 
         {/* READ PERSONAL DETAILS */}
         <Route

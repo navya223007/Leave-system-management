@@ -6,6 +6,10 @@ const jwt = require("jsonwebtoken");
 const path = require("path");
 const cookieParser = require("cookie-parser");
 
+const fs = require("fs");
+
+const multer = require("multer");
+
 const app = express();
 const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
 
@@ -736,39 +740,40 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 // ======================================================
 // SAVE EMPLOYEE PERSONAL DETAILS
 // ======================================================
-
 app.post(
   "/api/personal-details",
-
   upload.fields([
-    {
-      name: "aadhaar_file",
-      maxCount: 1,
-    },
-
-    {
-      name: "pan_file",
-      maxCount: 1,
-    },
-
-    {
-      name: "bank_file",
-      maxCount: 1,
-    },
+    { name: "aadhaar_file", maxCount: 1 },
+    { name: "pan_file", maxCount: 1 },
+    { name: "bank_file", maxCount: 1 },
   ]),
-
   (req, res) => {
     try {
       const d = req.body;
 
-      // ==========================================
-      // APPRAISAL CALCULATION
-      // ==========================================
+      console.log("BODY DATA:", d);
+      console.log("FILES:", req.files);
 
-      const joiningDate = new Date(d.date_of_joining);
+      // FORMAT DATES
+      const formattedDOB = formatDate(d.date_of_birth);
+      const formattedDOJ = formatDate(d.date_of_joining);
 
+      if (!formattedDOJ) {
+        return res.status(400).json({
+          message: "Invalid Date of Joining",
+        });
+      }
+
+      const joiningDate = new Date(formattedDOJ);
       const today = new Date();
 
+      if (isNaN(joiningDate.getTime())) {
+        return res.status(400).json({
+          message: "Invalid Joining Date format after conversion",
+        });
+      }
+
+      // APPRAISAL LOGIC
       let lastAppraisal = new Date(joiningDate);
 
       while (lastAppraisal <= today) {
@@ -776,98 +781,72 @@ app.post(
       }
 
       const nextAppraisal = new Date(lastAppraisal);
-
       lastAppraisal.setFullYear(lastAppraisal.getFullYear() - 1);
 
-      // ==========================================
-      // INSERT QUERY
-      // ==========================================
+      // FINAL MYSQL SAFE DATES
+      const lastAppraisalDate = toMySQLDate(lastAppraisal);
+      const nextAppraisalDate = toMySQLDate(nextAppraisal);
 
       const sql = `
-
-            INSERT INTO employee_personal_details (
-
-                emp_id,
-
-                aadhaar_number,
-
-                pan_number,
-
-                date_of_birth,
-
-                date_of_joining,
-
-                bank_account_number,
-
-                ifsc_code,
-
-                aadhaar_file,
-
-                pan_file,
-
-                bank_file,
-
-                last_appraisal_date,
-
-                next_appraisal_date
-
-            )
-
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-
-            `;
+        INSERT INTO employee_personal_details (
+          emp_id,
+          emp_name,
+          aadhaar_number,
+          pan_number,
+          date_of_birth,
+          date_of_joining,
+          bank_account_number,
+          ifsc_code,
+          aadhaar_file,
+          pan_file,
+          bank_file,
+          last_appraisal_date,
+          next_appraisal_date
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
 
       db.query(
         sql,
-
         [
           d.emp_id,
-
-          d.aadhaar_number,
-
-          d.pan_number,
-
-          d.date_of_birth,
-
-          d.date_of_joining,
-
-          d.bank_account_number,
-
-          d.ifsc_code,
-
+          d.emp_name,
+          d.aadhaar_number || null,
+          d.pan_number || null,
+          formattedDOB,
+          formattedDOJ,
+          d.bank_account_number || null,
+          d.ifsc_code || null,
           req.files?.aadhaar_file?.[0]?.filename || null,
-
           req.files?.pan_file?.[0]?.filename || null,
-
           req.files?.bank_file?.[0]?.filename || null,
-
-          lastAppraisal,
-
-          nextAppraisal,
+          lastAppraisalDate,
+          nextAppraisalDate,
         ],
-
         (err, result) => {
           if (err) {
-            console.log(err);
+            console.log("FULL DB ERROR:", err.sqlMessage);
+            console.log("SQL STATE:", err.sqlState);
+            console.log("CODE:", err.code);
 
             return res.status(500).json({
-              message: "Database Error",
-              error: err,
+              message: err.sqlMessage,
+              code: err.code,
             });
           }
 
-          res.status(201).json({
+          return res.status(201).json({
             message: "Personal Details Saved Successfully",
-
             id: result.insertId,
           });
         },
       );
     } catch (error) {
-      console.log(error);
+      console.log("SERVER ERROR:", error);
 
-      res.status(500).json({
+      return res.status(500).json({
         message: "Server Error",
+        error: error.message,
       });
     }
   },
@@ -942,119 +921,116 @@ app.get(
 // ======================================================
 // UPDATE PERSONAL DETAILS
 // ======================================================
-
 app.put(
   "/api/personal-details/:emp_id",
-
   upload.fields([
-    {
-      name: "aadhaar_file",
-      maxCount: 1,
-    },
-
-    {
-      name: "pan_file",
-      maxCount: 1,
-    },
-
-    {
-      name: "bank_file",
-      maxCount: 1,
-    },
+    { name: "aadhaar_file", maxCount: 1 },
+    { name: "pan_file", maxCount: 1 },
+    { name: "bank_file", maxCount: 1 },
   ]),
-
   (req, res) => {
     const d = req.body;
 
-    const joiningDate = new Date(d.date_of_joining);
+    const getOldSql = "SELECT * FROM employee_personal_details WHERE emp_id=?";
 
-    const today = new Date();
+    db.query(getOldSql, [req.params.emp_id], (err, result) => {
+      if (err) return res.status(500).json(err);
 
-    let lastAppraisal = new Date(joiningDate);
+      if (result.length === 0) {
+        return res.status(404).json({ message: "Employee not found" });
+      }
 
-    while (lastAppraisal <= today) {
-      lastAppraisal.setFullYear(lastAppraisal.getFullYear() + 1);
-    }
+      const old = result[0];
 
-    const nextAppraisal = new Date(lastAppraisal);
+      // ✅ SAFE FILE HANDLING
+      const aadhaarFile =
+        req.files?.aadhaar_file?.[0]?.filename || old?.aadhaar_file || null;
 
-    lastAppraisal.setFullYear(lastAppraisal.getFullYear() - 1);
+      const panFile =
+        req.files?.pan_file?.[0]?.filename || old?.pan_file || null;
 
-    const sql = `
+      const bankFile =
+        req.files?.bank_file?.[0]?.filename || old?.bank_file || null;
 
-        UPDATE employee_personal_details
+      // ✅ FIX DATE FORMAT ISSUE (IMPORTANT)
+      const convertDate = (dateStr) => {
+        if (!dateStr) return null;
 
-        SET
+        // if already DD/MM/YYYY convert to MySQL safe format
+        const [dd, mm, yyyy] = dateStr.split("/");
+        return `${yyyy}-${mm}-${dd}`;
+      };
 
-        aadhaar_number=?,
+      const joiningDate = new Date(convertDate(d.date_of_joining));
 
-        pan_number=?,
-
-        date_of_birth=?,
-
-        date_of_joining=?,
-
-        bank_account_number=?,
-
-        ifsc_code=?,
-
-        aadhaar_file=?,
-
-        pan_file=?,
-
-        bank_file=?,
-
-        last_appraisal_date=?,
-
-        next_appraisal_date=?
-
-        WHERE emp_id=?
-        `;
-
-    db.query(
-      sql,
-
-      [
-        d.aadhaar_number,
-
-        d.pan_number,
-
-        d.date_of_birth,
-
-        d.date_of_joining,
-
-        d.bank_account_number,
-
-        d.ifsc_code,
-
-        req.files?.aadhaar_file?.[0]?.filename || d.old_aadhaar_file,
-
-        req.files?.pan_file?.[0]?.filename || d.old_pan_file,
-
-        req.files?.bank_file?.[0]?.filename || d.old_bank_file,
-
-        lastAppraisal,
-
-        nextAppraisal,
-
-        req.params.emp_id,
-      ],
-
-      (err) => {
-        if (err) {
-          console.log(err);
-
-          return res.status(500).json(err);
-        }
-
-        res.json({
-          message: "Employee Details Updated Successfully",
+      if (isNaN(joiningDate.getTime())) {
+        return res.status(400).json({
+          message: "Invalid Date of Joining",
         });
-      },
-    );
+      }
+
+      const today = new Date();
+
+      let lastAppraisal = new Date(joiningDate);
+
+      while (lastAppraisal <= today) {
+        lastAppraisal.setFullYear(lastAppraisal.getFullYear() + 1);
+      }
+
+      const nextAppraisal = new Date(lastAppraisal);
+      lastAppraisal.setFullYear(lastAppraisal.getFullYear() - 1);
+
+      const sql = `
+        UPDATE employee_personal_details
+        SET
+          emp_name=?,
+          aadhaar_number=?,
+          pan_number=?,
+          date_of_birth=?,
+          date_of_joining=?,
+          bank_account_number=?,
+          ifsc_code=?,
+          aadhaar_file=?,
+          pan_file=?,
+          bank_file=?,
+          last_appraisal_date=?,
+          next_appraisal_date=?
+        WHERE emp_id=?
+      `;
+
+      db.query(
+        sql,
+        [
+          d.emp_name,
+          d.aadhaar_number || null,
+          d.pan_number || null,
+          convertDate(d.date_of_birth),
+          convertDate(d.date_of_joining),
+          d.bank_account_number || null,
+          d.ifsc_code || null,
+          aadhaarFile,
+          panFile,
+          bankFile,
+          lastAppraisal,
+          nextAppraisal,
+          req.params.emp_id,
+        ],
+        (err2) => {
+          if (err2) {
+            console.log("SQL ERROR:", err2.sqlMessage);
+            return res.status(500).json({
+              message: err2.sqlMessage,
+            });
+          }
+
+          return res.json({
+            message: "Updated Successfully",
+          });
+        },
+      );
+    });
   },
 );
-
 // ======================================================
 // DELETE EMPLOYEE PERSONAL DETAILS
 // ======================================================

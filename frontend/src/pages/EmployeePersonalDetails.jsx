@@ -81,7 +81,7 @@ function EmployeePersonalDetails() {
                 {/* LIST BUTTON */}
 
                 <Link
-                  to="/admin/employee-details/list"
+                  to="/admin/employee-details-personal/list"
                   className={`btn px-4 py-3 rounded-4 fw-semibold shadow-sm border-0 ${
                     location.pathname.includes("list")
                       ? "btn-warning text-dark"
