@@ -9,6 +9,8 @@ const cookieParser = require("cookie-parser");
 const fs = require("fs");
 
 const multer = require("multer");
+const archiver = require("archiver");
+const ExcelJS = require("exceljs");
 
 const app = express();
 const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
@@ -682,16 +684,13 @@ app.put("/api/daily-status/reject/:id", verifyToken, (req, res) => {
 
 const folders = ["uploads", "uploads/aadhaar", "uploads/pan", "uploads/bank"];
 
-folders.forEach((folder) => {
-  if (!fs.existsSync(folder)) {
-    fs.mkdirSync(folder, { recursive: true });
-  }
-});
+for (const folder of folders) {
+  fs.mkdirSync(folder, { recursive: true });
+}
 
 // ======================================================
 // MULTER STORAGE
 // ======================================================
-
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     if (file.fieldname === "aadhaar_file") {
@@ -714,7 +713,6 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-
   fileFilter: (req, file, cb) => {
     const allowedTypes = [
       "application/pdf",
@@ -730,13 +728,35 @@ const upload = multer({
     }
   },
 });
-
 // ======================================================
 // STATIC FILES
 // ======================================================
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+// ======================================================
+// DATE FORMAT FUNCTIONS
+// ======================================================
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return null;
+
+  // if already YYYY-MM-DD
+  if (dateStr.includes("-")) {
+    return dateStr;
+  }
+
+  // convert DD/MM/YYYY -> YYYY-MM-DD
+  const [dd, mm, yyyy] = dateStr.split("/");
+
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+const toMySQLDate = (date) => {
+  if (!date) return null;
+
+  return date.toISOString().split("T")[0];
+};
 // ======================================================
 // SAVE EMPLOYEE PERSONAL DETAILS
 // ======================================================
@@ -1064,15 +1084,271 @@ app.delete(
   },
 );
 
-// ================= STATIC FILES =================
+// ======================================================
+// DOWNLOAD SINGLE EMPLOYEE FILES
+// ======================================================
+app.get("/api/download-employee/:emp_id", (req, res) => {
+  const sql = `SELECT * FROM employee_personal_details WHERE emp_id=?`;
+
+  db.query(sql, [req.params.emp_id], (err, result) => {
+    if (err || !result.length) {
+      return res.status(404).json({ message: "Not found" });
+    }
+
+    const emp = result[0];
+
+    const archive = archiver("zip", { zlib: { level: 5 } });
+
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=${emp.emp_id}.zip`,
+    );
+
+    archive.on("error", (err) => {
+      console.log("ZIP ERROR:", err);
+      if (!res.headersSent) {
+        res.status(500).send("ZIP failed");
+      }
+    });
+
+    archive.pipe(res);
+
+    let hasFile = false;
+
+    const addFile = (folder, file) => {
+      if (!file) return;
+
+      const filePath = path.join(__dirname, "uploads", folder, file);
+
+      if (fs.existsSync(filePath)) {
+        archive.file(filePath, { name: file });
+        hasFile = true;
+      }
+    };
+
+    addFile("aadhaar", emp.aadhaar_file);
+    addFile("pan", emp.pan_file);
+    addFile("bank", emp.bank_file);
+
+    // ✅ IMPORTANT FIX
+    if (!hasFile) {
+      archive.append("No files uploaded", { name: "README.txt" });
+    }
+
+    archive.finalize();
+  });
+});
+// ======================================================
+// DOWNLOAD ALL EMPLOYEE
+// ======================================================
+
+app.get("/api/download-all-personal-files", (req, res) => {
+  const sql = `
+    SELECT emp_name, emp_id, aadhaar_file, pan_file, bank_file
+    FROM employee_personal_details
+  `;
+
+  db.query(sql, (err, results) => {
+    // ❌ DB ERROR
+    if (err) {
+      console.log("DB ERROR:", err);
+      return res.status(500).json({ message: "DB error" });
+    }
+
+    // ❌ EMPTY OR INVALID RESULTS CHECK (IMPORTANT FIX)
+    if (!Array.isArray(results) || results.length === 0) {
+      return res.status(404).json({
+        message: "No employee files found",
+      });
+    }
+
+    const archive = archiver("zip", { zlib: { level: 5 } });
+
+    res.setHeader("Content-Type", "application/zip");
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename=all_employees.zip",
+    );
+
+    // ❌ ZIP ERROR HANDLING
+    archive.on("error", (err) => {
+      console.log("ZIP ERROR:", err);
+      if (!res.headersSent) {
+        res.status(500).end("ZIP failed");
+      }
+    });
+
+    archive.pipe(res);
+
+    let fileCount = 0;
+
+    // ✅ LOOP ALL EMPLOYEES
+    results.forEach((emp) => {
+      const folder = `${emp.emp_name}_${emp.emp_id}`;
+
+      const add = (type, file) => {
+        if (!file) return;
+
+        const filePath = path.join(__dirname, "uploads", type, file);
+
+        if (fs.existsSync(filePath)) {
+          archive.file(filePath, {
+            name: `${folder}/${file}`,
+          });
+          fileCount++;
+        }
+      };
+
+      add("aadhaar", emp.aadhaar_file);
+      add("pan", emp.pan_file);
+      add("bank", emp.bank_file);
+    });
+
+    // ⚠️ IF NO FILES EXIST
+    if (fileCount === 0) {
+      archive.append("No files found in system", {
+        name: "README.txt",
+      });
+    }
+
+    // ✅ FINALIZE ZIP
+    archive.finalize();
+  });
+});
+
+// ======================================================
+// EXPORT ALL PERSONAL DETAILS EXCEL
+// ======================================================
+
+app.get("/api/export-all-personal-details", async (req, res) => {
+  try {
+    const sql = `
+      SELECT *
+      FROM employee_personal_details
+      ORDER BY created_at DESC
+    `;
+
+    db.query(sql, async (err, results) => {
+      if (err) {
+        console.log(err);
+
+        return res.status(500).json({
+          message: "Database Error",
+        });
+      }
+
+      const workbook = new ExcelJS.Workbook();
+
+      const worksheet = workbook.addWorksheet("Employee Personal Details");
+
+      worksheet.columns = [
+        {
+          header: "Employee ID",
+          key: "emp_id",
+          width: 20,
+        },
+        {
+          header: "Employee Name",
+          key: "emp_name",
+          width: 30,
+        },
+        {
+          header: "Aadhaar Number",
+          key: "aadhaar_number",
+          width: 25,
+        },
+        {
+          header: "PAN Number",
+          key: "pan_number",
+          width: 25,
+        },
+        {
+          header: "DOB",
+          key: "date_of_birth",
+          width: 18,
+        },
+        {
+          header: "DOJ",
+          key: "date_of_joining",
+          width: 18,
+        },
+        {
+          header: "Bank Account",
+          key: "bank_account_number",
+          width: 25,
+        },
+        {
+          header: "IFSC",
+          key: "ifsc_code",
+          width: 20,
+        },
+        {
+          header: "Last Appraisal",
+          key: "last_appraisal_date",
+          width: 20,
+        },
+        {
+          header: "Next Appraisal",
+          key: "next_appraisal_date",
+          width: 20,
+        },
+      ];
+
+      results.forEach((emp) => {
+        worksheet.addRow({
+          emp_id: emp.emp_id,
+          emp_name: emp.emp_name,
+          aadhaar_number: emp.aadhaar_number,
+          pan_number: emp.pan_number,
+          date_of_birth: emp.date_of_birth,
+          date_of_joining: emp.date_of_joining,
+          bank_account_number: emp.bank_account_number,
+          ifsc_code: emp.ifsc_code,
+          last_appraisal_date: emp.last_appraisal_date,
+          next_appraisal_date: emp.next_appraisal_date,
+        });
+      });
+
+      res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      );
+
+      res.setHeader(
+        "Content-Disposition",
+        "attachment; filename=employee_personal_details.xlsx",
+      );
+
+      await workbook.xlsx.write(res);
+
+      res.end();
+    });
+  } catch (error) {
+    console.log(error);
+
+    res.status(500).json({
+      message: "Server Error",
+    });
+  }
+});
+
+// ================= FRONTEND BUILD =================
+
 app.use(express.static(path.join(__dirname, "../frontend/build")));
 
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/build", "index.html"));
 });
-
 // ================= START SERVER =================
 const PORT = process.env.PORT || 8000;
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 Server running on port ${PORT}`);
+});
+process.on("uncaughtException", (err) => {
+  console.log("UNCAUGHT EXCEPTION:", err);
+});
+
+process.on("unhandledRejection", (err) => {
+  console.log("UNHANDLED REJECTION:", err);
 });
