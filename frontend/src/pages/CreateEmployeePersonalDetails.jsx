@@ -112,6 +112,38 @@ function CreateEmployeePersonalDetails() {
     ifsc_code: "",
   });
 
+  const fetchEmployeeData = async (empId) => {
+    try {
+      const res = await axios.get(
+        `http://localhost:8000/api/employee-basic/${empId}`,
+      );
+
+      const data = res.data;
+
+      setFormData((prev) => ({
+        ...prev,
+        emp_id: data.emp_id || "",
+        emp_name: data.name || data.emp_name || "",
+      }));
+
+      setErrors((prev) => {
+        const updatedErrors = { ...prev };
+
+        delete updatedErrors.emp_name;
+
+        return updatedErrors;
+      });
+    } catch (err) {
+      console.log(err);
+
+      // CLEAR NAME IF EMPLOYEE NOT FOUND
+      setFormData((prev) => ({
+        ...prev,
+        emp_name: "",
+      }));
+    }
+  };
+
   const [files, setFiles] = useState({
     aadhaar_file: null,
     pan_file: null,
@@ -130,6 +162,12 @@ function CreateEmployeePersonalDetails() {
     const { name, value } = e.target;
 
     let updatedValue = value;
+
+    /* EMPLOYEE ID */
+
+    if (name === "emp_id") {
+      updatedValue = value.toUpperCase();
+    }
 
     /* DATE FORMAT */
 
@@ -175,6 +213,8 @@ function CreateEmployeePersonalDetails() {
         .slice(0, 11);
     }
 
+    /* SET FORM DATA */
+
     setFormData((prev) => ({
       ...prev,
       [name]: updatedValue,
@@ -199,10 +239,15 @@ function CreateEmployeePersonalDetails() {
     if (name === "emp_id") {
       if (!updatedValue.trim()) {
         newErrors.emp_id = "Employee ID is required";
-      } else if (updatedValue.trim().length < 3) {
-        newErrors.emp_id = "Employee ID must contain minimum 3 characters";
       } else {
         delete newErrors.emp_id;
+
+        // FETCH ONLY WHEN FULL ID ENTERED
+        // EXAMPLE: SES-TE001
+
+        if (updatedValue.length >= 9) {
+          fetchEmployeeData(updatedValue);
+        }
       }
     }
 

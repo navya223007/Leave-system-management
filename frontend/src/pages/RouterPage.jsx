@@ -16,7 +16,6 @@ import ApplyLeave from "./ApplyLeave";
 
 import AdminPageReport from "./AdminPageReport";
 import EmployeReport from "./EmployeReport";
-
 import AdminEmployeeStatus from "./AdminEmployeeStatus";
 
 import EmployeeDailyStatus from "./EmployeeDailyStatus";
@@ -32,6 +31,8 @@ import EditEmployeePersonalDetails from "./EditEmployeePersonalDetails";
 import MyProfile from "./MyProfile";
 
 import ProtectedRoute from "./ProtectedRoute";
+import EditMyProfile from "./EditMyProfile";
+import ReadMyProfile from "./ReadMyProfile";
 
 function RouterPage() {
   return (
@@ -62,8 +63,7 @@ function RouterPage() {
         <Route path="admin-reports" element={<AdminPageReport />} />
         <Route path="employee-status" element={<AdminEmployeeStatus />} />
 
-        {/* ================= PERSONAL DETAILS (ADMIN) ================= */}
-
+        {/* ================= ADMIN PERSONAL DETAILS ================= */}
         <Route path="employee-details" element={<EmployeePersonalDetails />} />
 
         <Route
@@ -71,7 +71,6 @@ function RouterPage() {
           element={<CreateEmployeePersonalDetails />}
         />
 
-        {/* 🔥 TABLE PAGE (ADMIN MAIN LIST) */}
         <Route
           path="employee-details-personal/list"
           element={<PersonalDetailsList />}
@@ -100,9 +99,7 @@ function RouterPage() {
         <Route index element={<EmployeeDashboard />} />
 
         <Route path="leave" element={<ApplyLeave />} />
-
         <Route path="employee-reports" element={<EmployeReport />} />
-
         <Route path="daily-status" element={<EmployeeDailyStatus />} />
         <Route
           path="daily-status-report"
@@ -111,20 +108,13 @@ function RouterPage() {
 
         {/* ================= EMPLOYEE MY DETAILS ================= */}
 
-        {/* 🔥 MAIN TABLE (OWN DATA ONLY) */}
         <Route path="my-details" element={<MyProfile />} />
 
-        {/* READ ONLY */}
-        <Route
-          path="my-details/read"
-          element={<ReadEmployeePersonalDetails />}
-        />
+        {/* READ PAGE */}
+        <Route path="my-details/read/:emp_id" element={<ReadMyProfile />} />
 
-        {/* EDIT OWN PROFILE (OPTIONAL) */}
-        <Route
-          path="my-details/edit"
-          element={<EditEmployeePersonalDetails />}
-        />
+        {/* ✅ FIXED EDIT ROUTE (IMPORTANT) */}
+        <Route path="my-details/edit/:emp_id" element={<EditMyProfile />} />
       </Route>
 
       {/* ================= NOT FOUND ================= */}

@@ -757,6 +757,41 @@ const toMySQLDate = (date) => {
 
   return date.toISOString().split("T")[0];
 };
+
+// ======================================================
+// AUTO FETCH EMPLOYEE DETAILS
+// ======================================================
+
+app.get("/api/employee-basic/:emp_id", (req, res) => {
+  const sql = `
+    SELECT
+      emp_id,
+      name,
+      department,
+      subDepartment,
+      employeeType
+    FROM users
+    WHERE emp_id=?
+  `;
+
+  db.query(sql, [req.params.emp_id], (err, result) => {
+    if (err) {
+      console.log(err);
+
+      return res.status(500).json({
+        message: "Database Error",
+      });
+    }
+
+    if (result.length === 0) {
+      return res.status(404).json({
+        message: "Employee not found",
+      });
+    }
+
+    res.json(result[0]);
+  });
+});
 // ======================================================
 // SAVE EMPLOYEE PERSONAL DETAILS
 // ======================================================
@@ -1085,56 +1120,95 @@ app.delete(
 );
 
 // ======================================================
-// DOWNLOAD SINGLE EMPLOYEE FILES
+// DOWNLOAD SINGLE EMPLOYEE FILES ZIP
 // ======================================================
-app.get("/api/download-employee/:emp_id", (req, res) => {
-  const sql = `SELECT * FROM employee_personal_details WHERE emp_id=?`;
 
-  db.query(sql, [req.params.emp_id], (err, result) => {
-    if (err || !result.length) {
-      return res.status(404).json({ message: "Not found" });
+app.get("/api/download-employee/:emp_id", (req, res) => {
+  const empId = req.params.emp_id;
+
+  const sql = `
+    SELECT *
+    FROM employee_personal_details
+    WHERE emp_id=?
+  `;
+
+  db.query(sql, [empId], async (err, result) => {
+    if (err) {
+      console.log(err);
+
+      return res.status(500).json({
+        message: "Database error",
+      });
+    }
+
+    if (result.length === 0) {
+      return res.status(404).json({
+        message: "Employee not found",
+      });
     }
 
     const emp = result[0];
 
-    const archive = archiver("zip", { zlib: { level: 5 } });
+    // ZIP NAME
 
-    res.setHeader("Content-Type", "application/zip");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=${emp.emp_id}.zip`,
-    );
+    res.attachment(`${emp.emp_id}.zip`);
 
-    archive.on("error", (err) => {
-      console.log("ZIP ERROR:", err);
-      if (!res.headersSent) {
-        res.status(500).send("ZIP failed");
-      }
+    // CREATE ZIP
+
+    const archive = archiver("zip", {
+      zlib: { level: 9 },
     });
 
     archive.pipe(res);
 
-    let hasFile = false;
+    // =========================
+    // AADHAAR
+    // =========================
 
-    const addFile = (folder, file) => {
-      if (!file) return;
+    if (emp.aadhaar_file) {
+      const aadhaarPath = path.join(
+        __dirname,
+        "uploads",
+        "aadhaar",
+        emp.aadhaar_file,
+      );
 
-      const filePath = path.join(__dirname, "uploads", folder, file);
-
-      if (fs.existsSync(filePath)) {
-        archive.file(filePath, { name: file });
-        hasFile = true;
+      if (fs.existsSync(aadhaarPath)) {
+        archive.file(aadhaarPath, {
+          name: `aadhaar-${emp.aadhaar_file}`,
+        });
       }
-    };
-
-    addFile("aadhaar", emp.aadhaar_file);
-    addFile("pan", emp.pan_file);
-    addFile("bank", emp.bank_file);
-
-    // ✅ IMPORTANT FIX
-    if (!hasFile) {
-      archive.append("No files uploaded", { name: "README.txt" });
     }
+
+    // =========================
+    // PAN
+    // =========================
+
+    if (emp.pan_file) {
+      const panPath = path.join(__dirname, "uploads", "pan", emp.pan_file);
+
+      if (fs.existsSync(panPath)) {
+        archive.file(panPath, {
+          name: `pan-${emp.pan_file}`,
+        });
+      }
+    }
+
+    // =========================
+    // BANK
+    // =========================
+
+    if (emp.bank_file) {
+      const bankPath = path.join(__dirname, "uploads", "bank", emp.bank_file);
+
+      if (fs.existsSync(bankPath)) {
+        archive.file(bankPath, {
+          name: `bank-${emp.bank_file}`,
+        });
+      }
+    }
+
+    // FINALIZE ZIP
 
     archive.finalize();
   });

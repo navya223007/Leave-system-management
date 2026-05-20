@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
+// import { useAuth } from "../context/AuthContext.jsx";
 
 function CreateEmployee() {
   const API = `http://${window.location.hostname}:8000`;
@@ -96,9 +96,10 @@ function CreateEmployee() {
         .get(`${API}/employees/${id}`)
         .then((res) => {
           const data = res.data;
+
           setDesignation(data.designation || "");
           setName(data.name || "");
-          setEmpId(data.emp_id || ""); // 🔥 LOAD EMP ID
+          setEmpId(data.emp_id || "");
           setEmail(data.email || "");
           setRole(data.role || "employee");
           setDepartment(data.department || "");
@@ -114,7 +115,7 @@ function CreateEmployee() {
           }
         });
     }
-  }, [id]);
+  }, [id, API, navigate]);
 
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -135,41 +136,40 @@ function CreateEmployee() {
       return;
     }
 
-    if (role === "employee" && (!department || !subDepartment || !employeeType)) {
-      setErrorMsg("Department, Sub Department, and Employee Type are required for employees.");
+    if (
+      role === "employee" &&
+      (!department || !subDepartment || !employeeType)
+    ) {
+      setErrorMsg(
+        "Department, Sub Department, and Employee Type are required for employees.",
+      );
       return;
     }
     try {
       setLoading(true);
       if (id) {
-        await axios.put(
-          `${API}/employees/${id}`,
-          {
-            emp_id: empId,
-            designation, // 🔥 INCLUDE EMP ID
-            name,
-            email,
-            role,
-            department,
-            employeeType,
-            subDepartment,
-          }
-        );
+        await axios.put(`${API}/employees/${id}`, {
+          emp_id: empId,
+          designation, // 🔥 INCLUDE EMP ID
+          name,
+          email,
+          role,
+          department,
+          employeeType,
+          subDepartment,
+        });
         setSuccessMsg("Employee Updated Successfully!");
       } else {
-        await axios.post(
-          `${API}/create-employees`,
-          {
-            designation, // ✅ ADD THIS
-            name,
-            email,
-            password,
-            role,
-            department,
-            employeeType,
-            subDepartment,
-          }
-        );
+        await axios.post(`${API}/create-employees`, {
+          designation, // ✅ ADD THIS
+          name,
+          email,
+          password,
+          role,
+          department,
+          employeeType,
+          subDepartment,
+        });
         setSuccessMsg("Employee Created Successfully!");
       }
 
@@ -246,7 +246,11 @@ function CreateEmployee() {
             <input
               value={empId}
               readOnly
-              style={{ ...input, backgroundColor: "rgba(255,255,255,0.05)", cursor: "not-allowed" }}
+              style={{
+                ...input,
+                backgroundColor: "rgba(255,255,255,0.05)",
+                cursor: "not-allowed",
+              }}
             />
           </FormRow>
         )}
@@ -262,24 +266,23 @@ function CreateEmployee() {
               Select Designation
             </option>
 
-            <option style={optionStyle} value="TE">
-              Trainee Engineer
-            </option>
-
             <option style={optionStyle} value="SE">
               Software Engineer
             </option>
 
-            <option style={optionStyle} value="HR">
+            <option style={optionStyle} value="HE">
               Hardware Engineer
             </option>
 
             <option style={optionStyle} value="TST">
               Testing Engineer
             </option>
+
+            <option style={optionStyle} value="TE">
+              Trainee Engineer
+            </option>
           </select>
         </FormRow>
-
 
         <FormRow label="Name" isMobile={isMobile}>
           <input
@@ -338,15 +341,16 @@ function CreateEmployee() {
             <option style={optionStyle} value="software">
               Software
             </option>
+            <option style={optionStyle} value="hardware">
+              Hardware
+            </option>
             <option style={optionStyle} value="networking">
               Networking
             </option>
             <option style={optionStyle} value="cloud">
-              Cloud
+              Testing
             </option>
-            <option style={optionStyle} value="hardware">
-              Hardware
-            </option>
+
             <option style={optionStyle} value="hr">
               HR
             </option>
@@ -375,10 +379,13 @@ function CreateEmployee() {
               Fullstack
             </option>
             <option style={optionStyle} value="devops">
-              DevOps
+              Mouting
             </option>
             <option style={optionStyle} value="cloud">
-              Cloud
+              Testing
+            </option>
+            <option style={optionStyle} value="cloud">
+              Quality checking
             </option>
           </select>
         </FormRow>

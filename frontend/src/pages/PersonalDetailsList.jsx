@@ -112,11 +112,38 @@ function PersonalDetailsList() {
     }
   };
 
-  const handleDownload = (emp) => {
-    window.open(
-      `http://localhost:8000/api/download-employee/${emp.emp_id}`,
-      "_blank",
-    );
+  const handleDownload = async (emp) => {
+    try {
+      const response = await fetch(
+        `http://localhost:8000/api/download-employee/${emp.emp_id}`,
+      );
+
+      if (!response.ok) {
+        alert("Download failed");
+        return;
+      }
+
+      const blob = await response.blob();
+
+      const url = window.URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+
+      a.href = url;
+
+      a.download = `${emp.emp_id}.zip`;
+
+      document.body.appendChild(a);
+
+      a.click();
+
+      a.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.log(error);
+      alert("Error downloading file");
+    }
   };
   /* EXPORT ALL */
 
@@ -287,7 +314,7 @@ function PersonalDetailsList() {
                       {emp.aadhaar_number ? (
                         <span className="verifiedText">
                           <FaCheckCircle className="successIcon" />
-                          Added
+                          {emp.aadhaar_number}
                         </span>
                       ) : (
                         <span className="missingText">
@@ -343,7 +370,7 @@ function PersonalDetailsList() {
                       {emp.pan_number ? (
                         <span className="verifiedText">
                           <FaCheckCircle className="successIcon" />
-                          Added
+                          {emp.pan_number}
                         </span>
                       ) : (
                         <span className="missingText">
@@ -399,7 +426,7 @@ function PersonalDetailsList() {
                       {emp.bank_account_number ? (
                         <span className="verifiedText">
                           <FaCheckCircle className="successIcon" />
-                          Added
+                          {emp.bank_account_number}
                         </span>
                       ) : (
                         <span className="missingText">
@@ -408,7 +435,6 @@ function PersonalDetailsList() {
                         </span>
                       )}
                     </td>
-
                     {/* BANK FILE */}
 
                     <td>
@@ -1422,6 +1448,21 @@ function PersonalDetailsList() {
   transform:
   translateY(-3px)
   scale(1.01);
+}
+  .pdfBox{
+  width:68px;
+  height:68px;
+
+  border-radius:16px;
+
+  background:#dc3545;
+  color:white;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  font-size:30px;
 }
 
 /* ================= RESPONSIVE ================= */
