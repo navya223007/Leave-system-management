@@ -691,6 +691,7 @@ for (const folder of folders) {
 // ======================================================
 // MULTER STORAGE
 // ======================================================
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     if (file.fieldname === "aadhaar_file") {
@@ -703,7 +704,10 @@ const storage = multer.diskStorage({
   },
 
   filename: (req, file, cb) => {
-    cb(null, Date.now() + "-" + file.originalname);
+    const safeFileName =
+      Date.now() + "-" + file.originalname.replace(/\s/g, "_");
+
+    cb(null, safeFileName);
   },
 });
 
@@ -713,21 +717,35 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
+
   fileFilter: (req, file, cb) => {
     const allowedTypes = [
+      // PDF
       "application/pdf",
+
+      // Images
       "image/png",
       "image/jpg",
       "image/jpeg",
+
+      // ZIP
+      "application/zip",
+      "application/x-zip-compressed",
     ];
 
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only PDF and Images allowed"));
+      cb(new Error("Only PDF, Images, and ZIP files allowed"), false);
     }
   },
+
+  // 20MB LIMIT
+  limits: {
+    fileSize: 20 * 1024 * 1024,
+  },
 });
+
 // ======================================================
 // STATIC FILES
 // ======================================================
@@ -1011,8 +1029,13 @@ app.put(
       const convertDate = (dateStr) => {
         if (!dateStr) return null;
 
-        // if already DD/MM/YYYY convert to MySQL safe format
+        // already yyyy-mm-dd
+        if (dateStr.includes("-")) {
+          return dateStr;
+        }
+
         const [dd, mm, yyyy] = dateStr.split("/");
+
         return `${yyyy}-${mm}-${dd}`;
       };
 
@@ -1120,25 +1143,57 @@ app.delete(
 );
 
 // ======================================================
+// DOWNLOAD SINGLE FILE
+// ======================================================
+
+app.get("/api/download-file/:type/:filename", (req, res) => {
+  const { type, filename } = req.params;
+
+  let folder = "";
+
+  if (type === "aadhaar") {
+    folder = "uploads/aadhaar";
+  }
+
+  if (type === "pan") {
+    folder = "uploads/pan";
+  }
+
+  if (type === "bank") {
+    folder = "uploads/bank";
+  }
+
+  const filePath = path.join(__dirname, folder, filename);
+
+  res.download(filePath, filename, (err) => {
+    if (err) {
+      console.log(err);
+
+      return res.status(500).json({
+        message: "File download failed",
+      });
+    }
+  });
+});
+// ======================================================
 // DOWNLOAD SINGLE EMPLOYEE FILES ZIP
 // ======================================================
 
-app.get("/api/download-employee/:emp_id", (req, res) => {
-  const empId = req.params.emp_id;
+// ======================================================
+// DOWNLOAD FULL EMPLOYEE ZIP
+// ======================================================
 
+app.get("/api/download-employee/:emp_id", (req, res) => {
   const sql = `
     SELECT *
     FROM employee_personal_details
     WHERE emp_id=?
   `;
 
-  db.query(sql, [empId], async (err, result) => {
+  db.query(sql, [req.params.emp_id], (err, result) => {
     if (err) {
       console.log(err);
-
-      return res.status(500).json({
-        message: "Database error",
-      });
+      return res.status(500).json(err);
     }
 
     if (result.length === 0) {
@@ -1149,21 +1204,51 @@ app.get("/api/download-employee/:emp_id", (req, res) => {
 
     const emp = result[0];
 
-    // ZIP NAME
+    // ZIP FILE NAME
+    const zipName = `${emp.emp_id}.zip`;
 
-    res.attachment(`${emp.emp_id}.zip`);
+    // IMPORTANT
+    res.attachment(zipName);
 
     // CREATE ZIP
-
     const archive = archiver("zip", {
       zlib: { level: 9 },
     });
 
+    // ERROR HANDLE
+    archive.on("error", (err) => {
+      throw err;
+    });
+
+    // SEND ZIP TO RESPONSE
     archive.pipe(res);
 
-    // =========================
-    // AADHAAR
-    // =========================
+    // ================= TEXT FILE =================
+
+    const details = `
+EMPLOYEE DETAILS
+
+Employee ID : ${emp.emp_id}
+Employee Name : ${emp.emp_name}
+
+DOB : ${emp.date_of_birth}
+DOJ : ${emp.date_of_joining}
+
+AADHAAR : ${emp.aadhaar_number}
+PAN : ${emp.pan_number}
+
+BANK : ${emp.bank_account_number}
+IFSC : ${emp.ifsc_code}
+
+LAST APPRAISAL : ${emp.last_appraisal_date}
+NEXT APPRAISAL : ${emp.next_appraisal_date}
+`;
+
+    archive.append(details, {
+      name: "employee-details.txt",
+    });
+
+    // ================= AADHAAR =================
 
     if (emp.aadhaar_file) {
       const aadhaarPath = path.join(
@@ -1175,41 +1260,36 @@ app.get("/api/download-employee/:emp_id", (req, res) => {
 
       if (fs.existsSync(aadhaarPath)) {
         archive.file(aadhaarPath, {
-          name: `aadhaar-${emp.aadhaar_file}`,
+          name: emp.aadhaar_file,
         });
       }
     }
 
-    // =========================
-    // PAN
-    // =========================
+    // ================= PAN =================
 
     if (emp.pan_file) {
       const panPath = path.join(__dirname, "uploads", "pan", emp.pan_file);
 
       if (fs.existsSync(panPath)) {
         archive.file(panPath, {
-          name: `pan-${emp.pan_file}`,
+          name: emp.pan_file,
         });
       }
     }
 
-    // =========================
-    // BANK
-    // =========================
+    // ================= BANK =================
 
     if (emp.bank_file) {
       const bankPath = path.join(__dirname, "uploads", "bank", emp.bank_file);
 
       if (fs.existsSync(bankPath)) {
         archive.file(bankPath, {
-          name: `bank-${emp.bank_file}`,
+          name: emp.bank_file,
         });
       }
     }
 
     // FINALIZE ZIP
-
     archive.finalize();
   });
 });
@@ -1219,74 +1299,105 @@ app.get("/api/download-employee/:emp_id", (req, res) => {
 
 app.get("/api/download-all-personal-files", (req, res) => {
   const sql = `
-    SELECT emp_name, emp_id, aadhaar_file, pan_file, bank_file
+    SELECT *
     FROM employee_personal_details
   `;
 
   db.query(sql, (err, results) => {
-    // ❌ DB ERROR
     if (err) {
-      console.log("DB ERROR:", err);
-      return res.status(500).json({ message: "DB error" });
+      console.log(err);
+      return res.status(500).json(err);
     }
 
-    // ❌ EMPTY OR INVALID RESULTS CHECK (IMPORTANT FIX)
-    if (!Array.isArray(results) || results.length === 0) {
-      return res.status(404).json({
-        message: "No employee files found",
-      });
-    }
+    // ZIP NAME
+    res.attachment("all-employees-files.zip");
 
-    const archive = archiver("zip", { zlib: { level: 5 } });
+    // CREATE ZIP
+    const archive = archiver("zip", {
+      zlib: { level: 9 },
+    });
 
-    res.setHeader("Content-Type", "application/zip");
-    res.setHeader(
-      "Content-Disposition",
-      "attachment; filename=all_employees.zip",
-    );
-
-    // ❌ ZIP ERROR HANDLING
+    // ERROR
     archive.on("error", (err) => {
-      console.log("ZIP ERROR:", err);
-      if (!res.headersSent) {
-        res.status(500).end("ZIP failed");
+      throw err;
+    });
+
+    // SEND ZIP
+    archive.pipe(res);
+
+    // LOOP ALL EMPLOYEES
+    results.forEach((emp) => {
+      // FOLDER NAME
+      const folderName = `${emp.emp_id}`;
+
+      // ================= TEXT FILE =================
+
+      const details = `
+EMPLOYEE DETAILS
+
+Employee ID : ${emp.emp_id}
+Employee Name : ${emp.emp_name}
+
+DOB : ${emp.date_of_birth}
+DOJ : ${emp.date_of_joining}
+
+AADHAAR : ${emp.aadhaar_number}
+PAN : ${emp.pan_number}
+
+BANK : ${emp.bank_account_number}
+IFSC : ${emp.ifsc_code}
+
+LAST APPRAISAL : ${emp.last_appraisal_date}
+NEXT APPRAISAL : ${emp.next_appraisal_date}
+`;
+
+      archive.append(details, {
+        name: `${folderName}/employee-details.txt`,
+      });
+
+      // ================= AADHAAR FILE =================
+
+      if (emp.aadhaar_file) {
+        const aadhaarPath = path.join(
+          __dirname,
+          "uploads",
+          "aadhaar",
+          emp.aadhaar_file,
+        );
+
+        if (fs.existsSync(aadhaarPath)) {
+          archive.file(aadhaarPath, {
+            name: `${folderName}/aadhaar-${emp.aadhaar_file}`,
+          });
+        }
+      }
+
+      // ================= PAN FILE =================
+
+      if (emp.pan_file) {
+        const panPath = path.join(__dirname, "uploads", "pan", emp.pan_file);
+
+        if (fs.existsSync(panPath)) {
+          archive.file(panPath, {
+            name: `${folderName}/pan-${emp.pan_file}`,
+          });
+        }
+      }
+
+      // ================= BANK FILE =================
+
+      if (emp.bank_file) {
+        const bankPath = path.join(__dirname, "uploads", "bank", emp.bank_file);
+
+        if (fs.existsSync(bankPath)) {
+          archive.file(bankPath, {
+            name: `${folderName}/bank-${emp.bank_file}`,
+          });
+        }
       }
     });
 
-    archive.pipe(res);
-
-    let fileCount = 0;
-
-    // ✅ LOOP ALL EMPLOYEES
-    results.forEach((emp) => {
-      const folder = `${emp.emp_name}_${emp.emp_id}`;
-
-      const add = (type, file) => {
-        if (!file) return;
-
-        const filePath = path.join(__dirname, "uploads", type, file);
-
-        if (fs.existsSync(filePath)) {
-          archive.file(filePath, {
-            name: `${folder}/${file}`,
-          });
-          fileCount++;
-        }
-      };
-
-      add("aadhaar", emp.aadhaar_file);
-      add("pan", emp.pan_file);
-      add("bank", emp.bank_file);
-    });
-
-    // ⚠️ IF NO FILES EXIST
-    if (fileCount === 0) {
-      archive.append("No files found in system", {
-        name: "README.txt",
-      });
-    }
-
-    // ✅ FINALIZE ZIP
+    // FINALIZE
     archive.finalize();
   });
 });

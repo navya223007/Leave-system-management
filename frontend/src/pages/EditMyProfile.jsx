@@ -63,8 +63,23 @@ const FileField = memo(({ label, name, onChange, preview }) => (
           onChange={onChange}
         />
 
-        {preview && (
-          <img src={preview} alt="preview" className="previewImage" />
+        {/* ================= FILE PREVIEW ================= */}
+
+        {preview ? (
+          /\.(pdf|zip)$/i.test(preview) ? (
+            <div className="filePreviewName">📄 {preview.split("/").pop()}</div>
+          ) : (
+            <img
+              src={preview}
+              alt="preview"
+              className="previewImage"
+              onError={(e) => {
+                e.target.style.display = "none";
+              }}
+            />
+          )
+        ) : (
+          <div className="text-muted mt-2">No file uploaded</div>
         )}
       </div>
     </div>
@@ -206,26 +221,39 @@ function EditMyProfile() {
   };
 
   /* ================= FILE ================= */
-
   const handleFileChange = (e) => {
     const file = e.target.files[0];
 
     const name = e.target.name;
 
-    setFiles({
-      ...files,
+    if (!file) return;
+
+    setFiles((prev) => ({
+      ...prev,
       [name]: file,
-    });
+    }));
 
-    const reader = new FileReader();
+    // IMAGE PREVIEW ONLY
 
-    reader.onload = () =>
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        setPreview((p) => ({
+          ...p,
+          [name]: reader.result,
+        }));
+      };
+
+      reader.readAsDataURL(file);
+    } else {
+      // PDF / ZIP
+
       setPreview((p) => ({
         ...p,
-        [name]: reader.result,
+        [name]: file.name,
       }));
-
-    reader.readAsDataURL(file);
+    }
   };
 
   /* ================= UPDATE ================= */
@@ -285,17 +313,38 @@ function EditMyProfile() {
 
   useEffect(() => {
     const load = async () => {
-      const res = await axios.get(
-        `http://localhost:8000/api/personal-details/${emp_id}`,
-      );
+      try {
+        const res = await axios.get(
+          `http://localhost:8000/api/personal-details/${emp_id}`,
+        );
 
-      const data = res.data;
+        const data = res.data;
+        console.log(data);
 
-      setFormData({
-        ...data,
-        date_of_birth: formatDate(data.date_of_birth),
-        date_of_joining: formatDate(data.date_of_joining),
-      });
+        setFormData({
+          ...data,
+          date_of_birth: formatDate(data.date_of_birth),
+          date_of_joining: formatDate(data.date_of_joining),
+        });
+
+        // EXISTING FILE PREVIEW
+
+        setPreview({
+          aadhaar_file: data.aadhaar_file
+            ? `http://localhost:8000/uploads/aadhaar/${data.aadhaar_file}`
+            : null,
+
+          pan_file: data.pan_file
+            ? `http://localhost:8000/uploads/pan/${data.pan_file}`
+            : null,
+
+          bank_file: data.bank_file
+            ? `http://localhost:8000/uploads/bank/${data.bank_file}`
+            : null,
+        });
+      } catch (err) {
+        console.log(err);
+      }
     };
 
     load();
@@ -638,6 +687,14 @@ input[type="file"]::file-selector-button{
   height:50px;
   border-radius:14px !important;
   font-weight:600 !important;
+}
+  .filePreviewName{
+  margin-top:10px;
+  padding:10px;
+  background:#f1f3f5;
+  border-radius:10px;
+  font-size:14px;
+  word-break:break-word;
 }
 
 /* ================= MEDIA QUERY ================= */

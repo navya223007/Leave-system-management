@@ -1,10 +1,5 @@
 import React from "react";
-import {
-  FaBars,
-  FaMoon,
-  FaSun,
-  FaSignOutAlt,
-} from "react-icons/fa";
+import { FaBars, FaMoon, FaSun, FaSignOutAlt } from "react-icons/fa";
 
 function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
   return (
@@ -20,8 +15,17 @@ function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
         </button>
 
         {/* ✅ LOGO */}
-        <img src="/ses_logo.ico" alt="Logo" style={{ width: "35px", height: "35px", borderRadius: "50%", border: "1px solid white" }} />
-
+        <img
+          src="/logo192.png"
+          alt="Logo"
+          style={{
+            width: "35px",
+            height: "35px",
+            borderRadius: "50%",
+            border: "1px solid white",
+            objectFit: "cover",
+          }}
+        />
         {/* ✅ DESKTOP TEXT */}
         <div className="text-white d-none d-md-block">
           <div className="fw-bold">
@@ -41,9 +45,15 @@ function Navbar({ toggleSidebar, darkMode, toggleTheme, onLogout, user }) {
         {/* ✅ USER ICON WITH HOVER */}
         <div className="position-relative user-hover">
           <img
-            src="/ses_logo.ico"
+            src="/logo192.png"
             alt="User"
-            style={{ width: "30px", height: "30px", borderRadius: "50%", cursor: "pointer", border: "1px solid white" }}
+            style={{
+              width: "30px",
+              height: "30px",
+              borderRadius: "50%",
+              cursor: "pointer",
+              border: "1px solid white",
+            }}
           />
 
           {/* HOVER BOX */}

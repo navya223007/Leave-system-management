@@ -166,8 +166,7 @@ function MyProfile() {
                           </span>
 
                           <a
-                            href={`http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`}
-                            download
+                            href={`http://localhost:8000/api/download-file/aadhaar/${employee.aadhaar_file}`}
                             className="downloadBtn"
                           >
                             Download
@@ -222,8 +221,7 @@ function MyProfile() {
                           </span>
 
                           <a
-                            href={`http://localhost:8000/uploads/pan/${employee.pan_file}`}
-                            download
+                            href={`http://localhost:8000/api/download-file/pan/${employee.pan_file}`}
                             className="downloadBtn"
                           >
                             Download
@@ -278,8 +276,7 @@ function MyProfile() {
                           </span>
 
                           <a
-                            href={`http://localhost:8000/uploads/bank/${employee.bank_file}`}
-                            download
+                            href={`http://localhost:8000/api/download-file/bank/${employee.bank_file}`}
                             className="downloadBtn"
                           >
                             Download
