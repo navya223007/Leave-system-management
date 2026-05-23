@@ -373,441 +373,316 @@ function ReportTable({ role }) {
         </button>
       </div>
 
-      {/* ================= CSS ================= */}
-
       <style>{`
 
+/* ================= GLOBAL PAGE ================= */
+
 .reportPage{
-  min-height:100vh;
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg,#eef4ff,#f8fbff,#edf2ff);
+  box-sizing: border-box;
 
-  padding:25px;
+  /* ⭐ IMPORTANT FIX FOR SIDEBAR */
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(135deg,#eef4ff,#f8fbff,#edf2ff);
+  box-sizing: border-box;
 
-  background:
-  linear-gradient(
-    135deg,
-    #eef4ff,
-    #f8fbff,
-    #edf2ff
-  );
+  /* ⭐ IMPORTANT FIX FOR SIDEBAR */
+  width: 100%;
+ 
+  overflow-x: hidden;
 }
 
-/* ================= HEADER ================= */
+/* ================= TOP HEADER ================= */
 
 .topHeader{
   display:flex;
-  align-items:center;
   justify-content:space-between;
-
-  gap:20px;
-
-  margin-bottom:25px;
-
+  align-items:center;
+  gap:15px;
   flex-wrap:wrap;
+  margin-bottom:20px;
+}
+
+.topHeader > div:first-child{
+  display:flex;
+  flex-direction:column;
+  min-width:200px;
 }
 
 .pageTitle{
   margin:0;
-
-  font-size:36px;
-
+  font-size:32px;
   font-weight:800;
-
   color:#1e293b;
+  line-height:1.2;
 }
 
 .pageSubTitle{
-  margin-top:6px;
-
+  margin-top:5px;
+  font-size:14px;
   color:#64748b;
-
-  font-size:15px;
 }
 
 .reportCountBox{
-  min-width:170px;
-
-  padding:18px 24px;
-
-  border-radius:24px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
-  color:white;
-
+  background:linear-gradient(135deg,#0d6efd,#6610f2);
+  color:#fff;
+  padding:16px 18px;
+  border-radius:16px;
+  min-width:160px;
   text-align:center;
+  box-shadow:0 10px 25px rgba(13,110,253,0.25);
 
-  box-shadow:
-  0 12px 30px rgba(13,110,253,0.25);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
 }
 
 .reportCountBox span{
-  font-size:14px;
-
+  font-size:13px;
   opacity:0.9;
 }
 
 .reportCountBox h3{
-  margin:6px 0 0;
-
-  font-size:32px;
-
+  margin:3px 0 0;
+  font-size:28px;
   font-weight:800;
 }
 
-/* ================= FILTER CARD ================= */
+/* ================= FILTERS ================= */
 
 .filterCard{
-  background:rgba(255,255,255,0.85);
-
-  backdrop-filter:blur(14px);
-
-  border-radius:30px;
-
-  padding:24px;
-
-  margin-bottom:25px;
-
-  box-shadow:
-  0 10px 30px rgba(0,0,0,0.08);
+  background:#fff;
+  border-radius:20px;
+  padding:18px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.08);
+  margin-bottom:20px;
 }
 
 .filterGrid{
   display:grid;
-
-  grid-template-columns:
-  repeat(auto-fit,minmax(250px,1fr));
-
-  gap:20px;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:15px;
 }
 
 .filterItem{
   display:flex;
-
   flex-direction:column;
-
-  gap:10px;
+  gap:6px;
 }
 
 .filterItem label{
+  font-size:13px;
   font-weight:700;
-
   color:#334155;
-
-  font-size:14px;
 }
 
 .filterItem select{
-  height:56px;
-
-  border:none;
-
+  height:44px;
+  border-radius:12px;
+  border:1px solid #dbeafe;
+  padding:0 12px;
+  font-size:14px;
   outline:none;
-
-  border-radius:18px;
-
-  padding:0 16px;
-
   background:#f8fafc;
-
-  font-size:15px;
-
-  transition:0.3s;
-
-  box-shadow:
-  inset 0 0 0 1px #dbeafe;
 }
 
 .filterItem select:focus{
-  box-shadow:
-  0 0 0 4px rgba(13,110,253,0.15);
+  border-color:#0d6efd;
+  box-shadow:0 0 0 3px rgba(13,110,253,0.15);
 }
 
 /* ================= TABLE ================= */
 
 .tableCard{
-  background:white;
-
-  border-radius:30px;
-
+  background:#fff;
+  border-radius:20px;
   overflow:hidden;
+  box-shadow:0 8px 25px rgba(0,0,0,0.08);
+}
 
-  box-shadow:
-  0 10px 35px rgba(0,0,0,0.08);
+.table-responsive{
+  width:100%;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
 }
 
 .modernTable{
   width:100%;
-
-  min-width:1700px;
-
+  min-width:1200px;
   border-collapse:collapse;
 }
 
 .modernTable thead{
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
-  color:white;
+  background:linear-gradient(135deg,#0d6efd,#6610f2);
+  color:#fff;
 }
 
-.modernTable thead th{
-  padding:20px 16px;
-
-  font-size:14px;
-
-  font-weight:700;
-
-  border:none;
-
+.modernTable th,
+.modernTable td{
+  padding:14px 12px;
+  font-size:13px;
   white-space:nowrap;
-}
-
-.modernTable tbody td{
-  padding:18px 16px;
-
-  border-bottom:1px solid #eef2ff;
-
-  vertical-align:middle;
-
-  white-space:nowrap;
-
-  font-size:14px;
-
-  color:#334155;
 }
 
 .modernTable tbody tr{
-  transition:0.3s;
+  border-bottom:1px solid #eef2ff;
+  transition:0.2s;
 }
 
 .modernTable tbody tr:hover{
   background:#f8fbff;
 }
 
-/* ================= EMPLOYEE ================= */
+/* ================= BADGES ================= */
 
-.empIdBox{
-  font-weight:700;
-
-  color:#0d6efd;
-}
-
-.nameBox{
-  font-weight:700;
-
-  color:#0f172a;
-}
+.empIdBox{ color:#0d6efd; font-weight:700; }
+.nameBox{ font-weight:700; color:#0f172a; }
 
 .deptBadge{
   background:#eef4ff;
-
   color:#0d6efd;
-
-  padding:8px 14px;
-
-  border-radius:30px;
-
-  font-weight:700;
-
-  font-size:13px;
+  padding:5px 10px;
+  border-radius:12px;
+  font-size:12px;
+  font-weight:600;
 }
-
-/* ================= LEAVE ================= */
-
-.leaveType{
-  font-weight:700;
-}
-
-.halfDayText{
-  color:#0d6efd;
-
-  display:block;
-
-  margin-top:4px;
-}
-
-/* ================= REASON ================= */
-
-.reasonType{
-  font-weight:700;
-}
-
-.reasonText{
-  color:#64748b;
-
-  display:block;
-
-  margin-top:4px;
-
-  white-space:normal;
-}
-
-/* ================= STATUS ================= */
 
 .statusBadge{
-  padding:8px 16px;
-
-  border-radius:30px;
-
-  font-size:13px;
-
+  padding:5px 10px;
+  border-radius:12px;
+  font-size:12px;
   font-weight:700;
-
   text-transform:capitalize;
 }
 
-.statusApproved{
-  background:#dcfce7;
-
-  color:#15803d;
-}
-
-.statusRejected{
-  background:#fee2e2;
-
-  color:#dc2626;
-}
-
-.statusPending{
-  background:#fef3c7;
-
-  color:#d97706;
-}
-
-/* ================= DATES ================= */
-
-.selectedDates{
-  display:block;
-
-  margin-top:4px;
-
-  color:#64748b;
-
-  white-space:normal;
-}
-
-/* ================= REJECT ================= */
-
-.rejectReason{
-  max-width:240px;
-
-  white-space:pre-wrap;
-}
-
-/* ================= EMPTY ================= */
-
-.emptyBox{
-  padding:50px;
-
-  text-align:center;
-
-  font-size:18px;
-
-  font-weight:700;
-
-  color:#64748b;
-}
+.statusApproved{ background:#dcfce7; color:#15803d; }
+.statusRejected{ background:#fee2e2; color:#dc2626; }
+.statusPending{ background:#fef3c7; color:#d97706; }
 
 /* ================= PAGINATION ================= */
 
 .paginationWrapper{
   display:flex;
-
-  align-items:center;
   justify-content:center;
-
-  gap:18px;
-
-  margin-top:25px;
-
+  align-items:center;
+  gap:10px;
+  margin-top:20px;
   flex-wrap:wrap;
 }
 
 .pageBtn{
+  background:linear-gradient(135deg,#0d6efd,#6610f2);
   border:none;
-
-  height:50px;
-
-  min-width:120px;
-
-  border-radius:16px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
-  color:white;
-
+  color:#fff;
+  padding:10px 14px;
+  border-radius:12px;
   font-weight:700;
-
-  transition:0.3s;
+  font-size:13px;
+  min-width:100px;
 }
 
-.pageBtn:hover:not(:disabled){
-  transform:
-  translateY(-3px)
-  scale(1.03);
-}
-
-.pageBtn:disabled{
-  opacity:0.5;
-
-  cursor:not-allowed;
-}
+.pageBtn:disabled{ opacity:0.5; }
 
 .pageNumber{
-  min-width:100px;
-
-  text-align:center;
-
-  font-size:18px;
-
+  background:#f1f5f9;
+  padding:8px 12px;
+  border-radius:10px;
   font-weight:800;
-
-  color:#1e293b;
+  font-size:14px;
 }
 
-/* ================= RESPONSIVE ================= */
+/* ================= RESPONSIVE FIXES ================= */
+/* TABLET (992px) — YOUR MISSING PART FIXED */
 
-@media(max-width:768px){
-
-  .reportPage{
-    padding:15px;
-  }
-
-  .pageTitle{
-    font-size:28px;
-  }
-
-  .filterCard{
-    padding:18px;
+@media(max-width:992px){
+  .reportPage {
+    margin-left: 0;
+    width: 100%;
   }
 
   .topHeader{
     flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+  }
 
-    align-items:flex-start;
+  .pageTitle{
+    font-size:26px;
   }
 
   .reportCountBox{
     width:100%;
+    flex-direction:row;
+    justify-content:space-between;
+    align-items:center;
   }
 
+  .filterGrid{
+    grid-template-columns:repeat(2,1fr);
+  }
+
+  .modernTable{
+    min-width:1000px;
+  }
+
+  .paginationWrapper{
+    gap:10px;
+  }
 }
 
-      `}</style>
+/* MOBILE (768px) */
+
+@media(max-width:768px){
+
+  .pageTitle{
+    font-size:22px;
+  }
+
+  .filterGrid{
+    grid-template-columns:1fr;
+  }
+
+  .modernTable{
+    min-width:900px;
+  }
+
+  .pageBtn{
+    min-width:80px;
+    font-size:12px;
+    padding:8px 10px;
+  }
+}
+
+/* SMALL MOBILE (480px) */
+
+@media(max-width:480px){
+
+  .reportCountBox{
+    flex-direction:column;
+    width:100%;
+    text-align:center;
+  }
+
+  .paginationWrapper{
+    flex-direction:column;
+    width:100%;
+  }
+
+  .pageBtn{
+    width:100%;
+  }
+
+  .pageNumber{
+    width:100%;
+    text-align:center;
+  }
+}
+
+`}</style>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {
   FaFileAlt,
   FaUser,
   FaTasks,
-  FaEye,
+  // FaEye,
   FaIdCard,
 } from "react-icons/fa";
 
@@ -47,9 +47,9 @@ export const adminMenu = [
   },
 
   {
-    label: "Employee Status",
+    label: "Daily Status Reports ",
     path: "/admin/employee-status",
-    icon: FaEye,
+    icon: FaClipboardList,
   },
 
   // ✅ NEW

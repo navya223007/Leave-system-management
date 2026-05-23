@@ -18,17 +18,10 @@ const SECRET_KEY = process.env.JWT_SECRET || "your_jwt_secret";
 // ================= MIDDLEWARE =================
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "http://192.168.29.104:3000",
-      "http://192.168.29.104:3001",
-      "https://leaves.softelectronicsolutions.com",
-    ],
+    origin: "http://localhost:3000",
     credentials: true,
   }),
 );
-
 app.use(cookieParser());
 app.use(express.json());
 
@@ -1517,19 +1510,35 @@ app.get("/api/export-all-personal-details", async (req, res) => {
     });
   }
 });
-
 // ================= FRONTEND BUILD =================
+
+/// ================= FRONTEND BUILD =================
 
 app.use(express.static(path.join(__dirname, "../frontend/build")));
 
-app.use((req, res) => {
+app.get(/.*/, (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/build", "index.html"));
 });
+
+// 3️⃣ Global Error Handler
+app.use((err, req, res, next) => {
+  console.log("GLOBAL ERROR:", err);
+
+  res.status(500).json({
+    message: err.message || "Server Error",
+  });
+});
+
 // ================= START SERVER =================
+
 const PORT = process.env.PORT || 8000;
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
+
+// ================= NODE ERROR HANDLERS =================
+
 process.on("uncaughtException", (err) => {
   console.log("UNCAUGHT EXCEPTION:", err);
 });

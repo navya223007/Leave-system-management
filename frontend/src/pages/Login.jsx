@@ -39,7 +39,6 @@ function Login() {
       } else {
         navigate("/employee", { replace: true });
       }
-
     } catch (error) {
       console.log("Login Error:", error);
 
@@ -76,8 +75,18 @@ function Login() {
           color: "white",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: "15px" }}>
-          <img src="/ses_logo.ico" alt="Logo" style={{ width: "80px", height: "80px", borderRadius: "50%" }} />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            marginBottom: "15px",
+          }}
+        >
+          <img
+            src="/ses_logo.ico"
+            alt="Logo"
+            style={{ width: "80px", height: "80px", borderRadius: "50%" }}
+          />
         </div>
         <h2 style={{ textAlign: "center", marginBottom: "20px" }}>
           Employee Login

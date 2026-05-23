@@ -1,29 +1,34 @@
 import React, { useEffect, useState } from "react";
-import { FaCheckCircle, FaTimesCircle, FaDownload } from "react-icons/fa";
+import {
+  FaCheckCircle,
+  FaTimesCircle,
+  FaDownload,
+  FaEye,
+  FaEdit,
+} from "react-icons/fa";
 
-import { FaEye, FaEdit } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
 function MyProfile() {
   const [employee, setEmployee] = useState(null);
+
   const [loading, setLoading] = useState(true);
 
   const empId = localStorage.getItem("emp_id");
+
   const [selectedEmp, setSelectedEmp] = useState(null);
+
   const [showAppraisal, setShowAppraisal] = useState(false);
+
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchEmployee = async () => {
       try {
         if (!empId) {
-          console.log("localStorage emp_id:", empId);
           setLoading(false);
           return;
         }
-
-        // ✅ CHECK LOGIN EMPLOYEE ID
-        console.log("LOGIN EMP ID:", empId);
 
         setLoading(true);
 
@@ -31,25 +36,19 @@ function MyProfile() {
           `http://localhost:8000/api/personal-details/${empId}`,
         );
 
-        // ✅ CHECK API STATUS
-        console.log("API STATUS:", res.status);
-
         if (!res.ok) {
-          console.log("API Error:", res.status);
           setLoading(false);
           return;
         }
 
         const data = await res.json();
 
-        // ✅ CHECK API DATA
-        console.log("EMPLOYEE DATA:", data);
-
         setEmployee(data);
 
         setLoading(false);
       } catch (err) {
-        console.log("FETCH ERROR:", err);
+        console.log(err);
+
         setLoading(false);
       }
     };
@@ -59,8 +58,10 @@ function MyProfile() {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
+
     return new Date(dateStr).toLocaleDateString("en-GB");
   };
+
   const handleView = (emp) => {
     navigate(`/employee/my-details/read/${emp.emp_id}`);
   };
@@ -68,6 +69,7 @@ function MyProfile() {
   const handleEdit = (emp) => {
     navigate(`/employee/my-details/edit/${emp.emp_id}`);
   };
+
   const handleDownload = () => {
     if (!empId) return;
 
@@ -78,1267 +80,666 @@ function MyProfile() {
   };
 
   return (
-    <div className="page">
-      <div className="cardBox">
-        <h3>My Profile</h3>
+    <>
+      <div className="container-fluid px-0">
+        <div className="card shadow-sm border-0 profileCard">
+          <div className="card-body p-3 p-md-4">
+            {/* HEADER */}
 
-        <div className="table-responsive customTable">
-          <table className="table align-middle employeeTable mb-0">
-            <thead>
-              <tr>
-                <th>Employee</th>
-                <th>DOB</th>
-                <th>DOJ</th>
-                <th>Aadhaar</th>
-                <th>Aadhaar File</th>
-                <th>PAN</th>
-                <th>PAN File</th>
-                <th>Bank</th>
-                <th>Bank File</th>
-                <th>IFSC</th>
-                <th>Actions</th>
-                <th>Appraisal</th>
-                <th>Download</th>
-              </tr>
-            </thead>
+            <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 mb-4">
+              <div className="d-flex align-items-center gap-3">
+                <div className="profileAvatar">
+                  {employee?.emp_name?.charAt(0) || "E"}
+                </div>
 
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="11" className="text-center">
-                    Loading...
-                  </td>
-                </tr>
-              ) : employee ? (
-                <tr key={employee.emp_id}>
-                  <td>
-                    <div className="employeeInfo">
-                      <div className="avatar">
-                        {employee?.emp_name?.charAt(0) || "E"}
-                      </div>
-                      <div>
-                        <div className="empName">{employee.emp_name}</div>
-                        <div className="empId">{employee.emp_id}</div>
-                      </div>
-                    </div>
-                  </td>
+                <div>
+                  <h3 className="mb-1 fw-bold">My Profile</h3>
 
-                  <td>{formatDate(employee.date_of_birth)}</td>
-                  <td>{formatDate(employee.date_of_joining)}</td>
+                  <p className="text-muted mb-0">Employee Personal Details</p>
+                </div>
+              </div>
 
-                  {/* AADHAAR */}
-
-                  <td>
-                    {employee.aadhaar_number ? (
-                      <span className="verifiedText">
-                        <FaCheckCircle className="successIcon" />
-                        {employee.aadhaar_number}
-                      </span>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        Not Added
-                      </span>
-                    )}
-                  </td>
-
-                  {/* AADHAAR FILE */}
-
-                  <td>
-                    {employee.aadhaar_file ? (
-                      <div className="filePreviewWrapper">
-                        <img
-                          src={`http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`}
-                          alt="aadhaar"
-                          className="tableFilePreview"
-                          onClick={() =>
-                            window.open(
-                              `http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`,
-                              "_blank",
-                            )
-                          }
-                        />
-
-                        <div className="fileActions">
-                          <span className="verifiedText">
-                            <FaCheckCircle className="successIcon" />
-                            Uploaded ✔
-                          </span>
-
-                          <a
-                            href={`http://localhost:8000/api/download-file/aadhaar/${employee.aadhaar_file}`}
-                            className="downloadBtn"
-                          >
-                            Download
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        No File ❌
-                      </span>
-                    )}
-                  </td>
-
-                  {/* PAN */}
-
-                  <td>
-                    {employee.pan_number ? (
-                      <span className="verifiedText">
-                        <FaCheckCircle className="successIcon" />
-                        {employee.pan_number}
-                      </span>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        Not Added
-                      </span>
-                    )}
-                  </td>
-
-                  {/* PAN FILE */}
-
-                  <td>
-                    {employee.pan_file ? (
-                      <div className="filePreviewWrapper">
-                        <img
-                          src={`http://localhost:8000/uploads/pan/${employee.pan_file}`}
-                          alt="pan"
-                          className="tableFilePreview"
-                          onClick={() =>
-                            window.open(
-                              `http://localhost:8000/uploads/pan/${employee.pan_file}`,
-                              "_blank",
-                            )
-                          }
-                        />
-
-                        <div className="fileActions">
-                          <span className="verifiedText">
-                            <FaCheckCircle className="successIcon" />
-                            Uploaded ✔
-                          </span>
-
-                          <a
-                            href={`http://localhost:8000/api/download-file/pan/${employee.pan_file}`}
-                            className="downloadBtn"
-                          >
-                            Download
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        No File ❌
-                      </span>
-                    )}
-                  </td>
-
-                  {/* BANK */}
-
-                  <td>
-                    {employee.bank_account_number ? (
-                      <span className="verifiedText">
-                        <FaCheckCircle className="successIcon" />
-                        {employee.bank_account_number}
-                      </span>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        Not Added
-                      </span>
-                    )}
-                  </td>
-
-                  {/* BANK FILE */}
-
-                  <td>
-                    {employee.bank_file ? (
-                      <div className="filePreviewWrapper">
-                        <img
-                          src={`http://localhost:8000/uploads/bank/${employee.bank_file}`}
-                          alt="bank"
-                          className="tableFilePreview"
-                          onClick={() =>
-                            window.open(
-                              `http://localhost:8000/uploads/bank/${employee.bank_file}`,
-                              "_blank",
-                            )
-                          }
-                        />
-
-                        <div className="fileActions">
-                          <span className="verifiedText">
-                            <FaCheckCircle className="successIcon" />
-                            Uploaded ✔
-                          </span>
-
-                          <a
-                            href={`http://localhost:8000/api/download-file/bank/${employee.bank_file}`}
-                            className="downloadBtn"
-                          >
-                            Download
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        No File ❌
-                      </span>
-                    )}
-                  </td>
-
-                  {/* IFSC */}
-
-                  <td>
-                    {employee.ifsc_code ? (
-                      <span className="verifiedText">
-                        <FaCheckCircle className="successIcon" />
-                        {employee.ifsc_code}
-                      </span>
-                    ) : (
-                      <span className="missingText">
-                        <FaTimesCircle className="errorIcon" />
-                        Not Added
-                      </span>
-                    )}
-                  </td>
-
-                  {/* ACTIONS */}
-
-                  <td>
-                    <div className="actionButtons">
-                      <button
-                        className="actionBtn viewBtn"
-                        onClick={() => handleView(employee)}
-                      >
-                        <FaEye />
-                      </button>
-
-                      <button
-                        className="actionBtn editBtn"
-                        onClick={() => handleEdit(employee)}
-                      >
-                        <FaEdit />
-                      </button>
-                    </div>
-                  </td>
-
-                  <td>
-                    <button
-                      className="apraisalBtn"
-                      onClick={() => {
-                        setSelectedEmp(employee);
-                        setShowAppraisal(true);
-                      }}
-                    >
-                      Appraisal
-                    </button>
-                  </td>
-
-                  <td>
-                    <button className="downloadBtn" onClick={handleDownload}>
-                      <FaDownload /> Download
-                    </button>
-                  </td>
-                </tr>
-              ) : (
-                <tr>
-                  <td colSpan="13" className="text-center">
-                    No Employee Data Found
-                  </td>
-                </tr>
+              {!loading && employee && (
+                <button className="btn btn-success" onClick={handleDownload}>
+                  <FaDownload className="me-2" />
+                  Download Files
+                </button>
               )}
-            </tbody>
-          </table>
+            </div>
+
+            {/* TABLE */}
+
+            <div className="table-responsive profileTableWrapper">
+              <table className="table table-hover align-middle mb-0 profileTable">
+                <thead className="table-dark">
+                  <tr>
+                    <th>Employee</th>
+                    <th>DOB</th>
+                    <th>DOJ</th>
+                    <th>Aadhaar</th>
+                    <th>Aadhaar File</th>
+                    <th>PAN</th>
+                    <th>PAN File</th>
+                    <th>Bank</th>
+                    <th>Bank File</th>
+                    <th>IFSC</th>
+                    <th>Actions</th>
+                    <th>Appraisal</th>
+                    <th>Download</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan="13" className="text-center py-5">
+                        Loading...
+                      </td>
+                    </tr>
+                  ) : employee ? (
+                    <tr>
+                      {/* EMPLOYEE */}
+
+                      <td className="minCell">
+                        <div className="d-flex align-items-center gap-2 employeeBox">
+                          <div className="employeeAvatar">
+                            {employee?.emp_name?.charAt(0) || "E"}
+                          </div>
+
+                          <div>
+                            <div className="fw-bold text-nowrap">
+                              {employee.emp_name}
+                            </div>
+
+                            <small className="text-muted text-nowrap">
+                              {employee.emp_id}
+                            </small>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* DOB */}
+
+                      <td className="text-nowrap">
+                        {formatDate(employee.date_of_birth)}
+                      </td>
+
+                      {/* DOJ */}
+
+                      <td className="text-nowrap">
+                        {formatDate(employee.date_of_joining)}
+                      </td>
+
+                      {/* AADHAAR */}
+
+                      <td className="minCell">
+                        {employee.aadhaar_number ? (
+                          <span className="text-success fw-semibold small">
+                            <FaCheckCircle className="me-1" />
+                            {employee.aadhaar_number}
+                          </span>
+                        ) : (
+                          <span className="text-danger fw-semibold small">
+                            <FaTimesCircle className="me-1" />
+                            Not Added
+                          </span>
+                        )}
+                      </td>
+
+                      {/* AADHAAR FILE */}
+
+                      <td className="minCell">
+                        {employee.aadhaar_file ? (
+                          <div className="d-flex flex-column align-items-start gap-2">
+                            <img
+                              src={`http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`}
+                              alt="aadhaar"
+                              className="img-thumbnail fileImage"
+                              onClick={() =>
+                                window.open(
+                                  `http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`,
+                                  "_blank",
+                                )
+                              }
+                            />
+
+                            <a
+                              href={`http://localhost:8000/api/download-file/aadhaar/${employee.aadhaar_file}`}
+                              className="btn btn-sm btn-outline-primary"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        ) : (
+                          <span className="text-danger small">No File ❌</span>
+                        )}
+                      </td>
+
+                      {/* PAN */}
+
+                      <td className="minCell">
+                        {employee.pan_number ? (
+                          <span className="text-success fw-semibold small">
+                            <FaCheckCircle className="me-1" />
+                            {employee.pan_number}
+                          </span>
+                        ) : (
+                          <span className="text-danger fw-semibold small">
+                            <FaTimesCircle className="me-1" />
+                            Not Added
+                          </span>
+                        )}
+                      </td>
+
+                      {/* PAN FILE */}
+
+                      <td className="minCell">
+                        {employee.pan_file ? (
+                          <div className="d-flex flex-column align-items-start gap-2">
+                            <img
+                              src={`http://localhost:8000/uploads/pan/${employee.pan_file}`}
+                              alt="pan"
+                              className="img-thumbnail fileImage"
+                              onClick={() =>
+                                window.open(
+                                  `http://localhost:8000/uploads/pan/${employee.pan_file}`,
+                                  "_blank",
+                                )
+                              }
+                            />
+
+                            <a
+                              href={`http://localhost:8000/api/download-file/pan/${employee.pan_file}`}
+                              className="btn btn-sm btn-outline-primary"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        ) : (
+                          <span className="text-danger small">No File ❌</span>
+                        )}
+                      </td>
+
+                      {/* BANK */}
+
+                      <td className="minCell">
+                        {employee.bank_account_number ? (
+                          <span className="text-success fw-semibold small">
+                            <FaCheckCircle className="me-1" />
+                            {employee.bank_account_number}
+                          </span>
+                        ) : (
+                          <span className="text-danger fw-semibold small">
+                            <FaTimesCircle className="me-1" />
+                            Not Added
+                          </span>
+                        )}
+                      </td>
+
+                      {/* BANK FILE */}
+
+                      <td className="minCell">
+                        {employee.bank_file ? (
+                          <div className="d-flex flex-column align-items-start gap-2">
+                            <img
+                              src={`http://localhost:8000/uploads/bank/${employee.bank_file}`}
+                              alt="bank"
+                              className="img-thumbnail fileImage"
+                              onClick={() =>
+                                window.open(
+                                  `http://localhost:8000/uploads/bank/${employee.bank_file}`,
+                                  "_blank",
+                                )
+                              }
+                            />
+
+                            <a
+                              href={`http://localhost:8000/api/download-file/bank/${employee.bank_file}`}
+                              className="btn btn-sm btn-outline-primary"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        ) : (
+                          <span className="text-danger small">No File ❌</span>
+                        )}
+                      </td>
+
+                      {/* IFSC */}
+
+                      <td className="minCell">
+                        {employee.ifsc_code ? (
+                          <span className="text-success fw-semibold small">
+                            <FaCheckCircle className="me-1" />
+                            {employee.ifsc_code}
+                          </span>
+                        ) : (
+                          <span className="text-danger fw-semibold small">
+                            <FaTimesCircle className="me-1" />
+                            Not Added
+                          </span>
+                        )}
+                      </td>
+
+                      {/* ACTIONS */}
+
+                      <td className="minCell">
+                        <div className="d-flex flex-wrap gap-2">
+                          <button
+                            className="btn btn-info btn-sm text-white"
+                            onClick={() => handleView(employee)}
+                          >
+                            <FaEye />
+                          </button>
+
+                          <button
+                            className="btn btn-warning btn-sm text-white"
+                            onClick={() => handleEdit(employee)}
+                          >
+                            <FaEdit />
+                          </button>
+                        </div>
+                      </td>
+
+                      {/* APPRAISAL */}
+
+                      <td className="minCell">
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            setSelectedEmp(employee);
+
+                            setShowAppraisal(true);
+                          }}
+                        >
+                          Appraisal
+                        </button>
+                      </td>
+
+                      {/* DOWNLOAD */}
+
+                      <td className="minCell">
+                        <button
+                          className="btn btn-success btn-sm d-inline-flex align-items-center gap-2"
+                          onClick={handleDownload}
+                        >
+                          <FaDownload />
+                          <span>Download</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr>
+                      <td colSpan="13" className="text-center py-5">
+                        No Employee Data Found
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
-      {/* ================= APPRAISAL MODAL ================= */}
+
+      {/* APPRAISAL MODAL */}
 
       {showAppraisal && selectedEmp && (
-        <div className="modalOverlay" onClick={() => setShowAppraisal(false)}>
-          <div
-            className="modalBox appraisalModal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modalTop">
-              <h3 className="modalTitle">Employee Appraisal</h3>
+        <div
+          className="modal fade show d-block"
+          style={{
+            background: "rgba(0,0,0,0.5)",
+          }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Employee Appraisal</h5>
 
-              <button
-                className="closeIconBtn"
-                onClick={() => setShowAppraisal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* EMPLOYEE */}
-
-            <div className="empHeaderCard">
-              <div className="empCircle largeCircle">
-                {selectedEmp.emp_name?.charAt(0)}
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setShowAppraisal(false)}
+                ></button>
               </div>
 
-              <div>
-                <h4>{selectedEmp.emp_name}</h4>
+              <div className="modal-body">
+                <div className="d-flex align-items-center gap-3 mb-4">
+                  <div className="largeAvatar">
+                    {selectedEmp.emp_name?.charAt(0)}
+                  </div>
 
-                <p>{selectedEmp.emp_id}</p>
-              </div>
-            </div>
+                  <div>
+                    <h5 className="mb-1 fw-bold">{selectedEmp.emp_name}</h5>
 
-            {/* DATE ROW */}
+                    <small className="text-muted">{selectedEmp.emp_id}</small>
+                  </div>
+                </div>
 
-            <div className="dateCardsRow">
-              {/* JOINING */}
+                <div className="row g-3">
+                  <div className="col-12 col-md-4">
+                    <div className="card border-primary h-100">
+                      <div className="card-body text-center">
+                        <h6>Joining Date</h6>
 
-              <div className="dateCard joinCard">
-                <div className="dateLabel">Joining Date</div>
+                        <div>{formatDate(selectedEmp.date_of_joining)}</div>
+                      </div>
+                    </div>
+                  </div>
 
-                <div className="dateValue">
-                  {formatDate(selectedEmp.date_of_joining)}
+                  <div className="col-12 col-md-4">
+                    <div className="card border-warning h-100">
+                      <div className="card-body text-center">
+                        <h6>Last Appraisal</h6>
+
+                        <div>{formatDate(selectedEmp.last_appraisal_date)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="col-12 col-md-4">
+                    <div className="card border-success h-100">
+                      <div className="card-body text-center">
+                        <h6>Next Appraisal</h6>
+
+                        <div>{formatDate(selectedEmp.next_appraisal_date)}</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* LAST */}
-
-              <div className="dateCard appraisalCard">
-                <div className="dateLabel">Last Appraisal</div>
-
-                <div className="dateValue">
-                  {formatDate(selectedEmp.last_appraisal_date)}
-                </div>
-              </div>
-
-              {/* NEXT */}
-
-              <div className="dateCard nextCard">
-                <div className="dateLabel">Next Appraisal</div>
-
-                <div className="dateValue">
-                  {formatDate(selectedEmp.next_appraisal_date)}
-                </div>
+              <div className="modal-footer">
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => setShowAppraisal(false)}
+                >
+                  Close
+                </button>
               </div>
             </div>
-
-            <button
-              className="closeBtn"
-              onClick={() => setShowAppraisal(false)}
-            >
-              Close
-            </button>
           </div>
         </div>
       )}
+
+      {/* CSS */}
+
       <style>{`
 
-/* ================= PAGE ================= */
-
-.page{
-  min-height:100vh;
-  padding:30px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #eef4ff,
-    #f5f7fb,
-    #edf2ff
-  );
-}
-
-/* ================= CARD ================= */
-
-.cardBox{
-  background:rgba(255,255,255,0.82);
-
-  backdrop-filter:blur(14px);
-
-  border-radius:30px;
-
-  padding:30px;
-
-  box-shadow:
-  0 10px 35px rgba(0,0,0,0.08);
-
+.profileCard{
   overflow:hidden;
-}
-
-/* ================= HEADER ================= */
-
-.headerSection{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:20px;
-  flex-wrap:wrap;
-
-  margin-bottom:28px;
-}
-
-.headerLeft{
-  display:flex;
-  align-items:center;
-  gap:18px;
-}
-
-.iconBox{
-  width:70px;
-  height:70px;
-
-  border-radius:22px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  color:white;
-  font-size:30px;
-
-  box-shadow:
-  0 10px 24px rgba(13,110,253,0.25);
-}
-
-.headerLeft h3{
-  margin:0;
-  font-size:34px;
-  font-weight:800;
-  color:#212529;
-}
-
-.headerLeft p{
-  margin:4px 0 0;
-  color:#6c757d;
-  font-size:16px;
-}
-
-/* ================= HEADER BUTTONS ================= */
-
-.headerButtons{
-  display:flex;
-  align-items:center;
-  gap:14px;
-  flex-wrap:wrap;
-}
-
-.exportBtn,
-.downloadZipBtn{
-  border:none;
-  height:52px;
-
-  padding:0 22px;
-
   border-radius:16px;
-
-  color:white;
-
-  font-weight:700;
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-
-  transition:0.3s;
-
-  font-size:15px;
 }
 
-.exportBtn{
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #3d8bfd
-  );
-
-  box-shadow:
-  0 8px 20px rgba(13,110,253,0.25);
-}
-
-.downloadZipBtn{
-  background:
-  linear-gradient(
-    135deg,
-    #198754,
-    #20c997
-  );
-
-  box-shadow:
-  0 8px 20px rgba(25,135,84,0.25);
-}
-
-.exportBtn:hover,
-.downloadZipBtn:hover{
-  transform:
-  translateY(-3px)
-  scale(1.02);
-}
-
-/* ================= FILTER ================= */
-
-.topControls{
-  display:flex;
-  gap:20px;
-  margin-bottom:25px;
-  flex-wrap:wrap;
-}
-
-.searchBox,
-.filterBox{
-  flex:1;
-  position:relative;
-  min-width:260px;
-}
-
-.searchBox input,
-.filterBox select{
+.profileTableWrapper{
   width:100%;
-  height:60px;
-
-  border:none;
-  outline:none;
-
-  border-radius:18px;
-
-  background:white;
-
-  padding:0 18px 0 52px;
-
-  font-size:16px;
-
-  box-shadow:
-  0 4px 12px rgba(0,0,0,0.05);
-
-  transition:0.3s;
-}
-
-.searchBox input:focus,
-.filterBox select:focus{
-  box-shadow:
-  0 0 0 4px rgba(13,110,253,0.12);
-}
-
-.searchIcon,
-.filterIcon{
-  position:absolute;
-  left:18px;
-  top:50%;
-  transform:translateY(-50%);
-  color:#0d6efd;
-  font-size:18px;
-}
-
-/* ================= TABLE ================= */
-
-.customTable{
   overflow-x:auto;
   overflow-y:hidden;
-
-  border-radius:24px;
-
-  background:white;
-
-  border:1px solid #edf2ff;
+  -webkit-overflow-scrolling:touch;
 }
 
-/* SCROLL */
-
-.customTable::-webkit-scrollbar{
-  height:8px;
+.profileTable{
+  width:100%;
+  min-width:1200px;
+  margin-bottom:0;
 }
 
-.customTable::-webkit-scrollbar-thumb{
-  background:#c7d2fe;
-  border-radius:20px;
-}
-
-.employeeTable{
-  min-width:2100px;
-  margin-bottom:0 !important;
-}
-
-.table thead{
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
-  color:white;
-}
-
-.table thead th{
-  border:none;
-
-  padding:20px 18px;
-
-  font-size:15px;
-  font-weight:700;
-
+.profileTable th{
   white-space:nowrap;
-}
-
-.table tbody td{
-  padding:18px;
+  font-size:14px;
+  padding:14px 12px;
   vertical-align:middle;
+}
+
+.profileTable td{
+  vertical-align:middle;
+  padding:14px 12px;
+  min-width:110px;
+  word-break:break-word;
+}
+
+/* BUTTONS */
+
+.profileTable .btn{
   white-space:nowrap;
-
-  border-bottom:1px solid #eef2ff;
-}
-
-.table tbody tr{
-  transition:0.3s;
-}
-
-.table tbody tr:hover{
-  background:#f8fbff;
-  transform:scale(1.001);
-}
-
-/* ================= EMPLOYEE ================= */
-
-.employeeInfo{
-  display:flex;
+  display:inline-flex;
   align-items:center;
-  gap:14px;
+  justify-content:center;
+  gap:6px;
+  flex-wrap:nowrap;
 }
 
-.avatar{
-  width:55px;
-  height:55px;
+.profileTable .btn-success{
+  min-width:110px;
+}
 
+/* AVATARS */
+
+.profileAvatar{
+  width:60px;
+  height:60px;
   border-radius:50%;
-
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
+  background:#0d6efd;
   color:white;
-
   display:flex;
   align-items:center;
   justify-content:center;
-
-  font-weight:800;
-  font-size:22px;
-
+  font-size:24px;
+  font-weight:bold;
   flex-shrink:0;
 }
 
-.empName{
-  font-size:16px;
-  font-weight:700;
-  color:#212529;
-}
-
-.empId{
-  font-size:13px;
-  color:#6c757d;
-}
-
-/* ================= STATUS ================= */
-
-.verifiedText,
-.missingText{
-  display:flex;
-  align-items:center;
-  gap:8px;
-
-  padding:9px 14px;
-
-  border-radius:30px;
-
-  font-weight:700;
-
-  width:fit-content;
-
-  transition:0.3s;
-}
-
-.verifiedText{
-  background:#eafaf1;
-  color:#198754;
-}
-
-.missingText{
-  background:#ffecef;
-  color:#dc3545;
-}
-
-.verifiedText:hover,
-.missingText:hover{
-  transform:translateY(-2px);
-}
-
-.successIcon{
-  font-size:16px;
-}
-
-.errorIcon{
-  font-size:16px;
-}
-
-/* ================= FILE PREVIEW ================= */
-
-.filePreviewWrapper{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.tableFilePreview{
-  width:68px;
-  height:68px;
-
-  object-fit:cover;
-
-  border-radius:16px;
-
-  border:3px solid #e9ecef;
-
-  cursor:pointer;
-
-  transition:0.35s;
-}
-
-.tableFilePreview:hover{
-  transform:
-  scale(1.08)
-  rotate(1deg);
-
-  border-color:#0d6efd;
-
-  box-shadow:
-  0 10px 20px rgba(13,110,253,0.25);
-}
-
-.fileActions{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
-
-.downloadBtn{
-  width:fit-content;
-
-  background:#198754;
-  color:white;
-
-  text-decoration:none;
-
-  padding:6px 12px;
-
-  border-radius:10px;
-
-  font-size:13px;
-  font-weight:600;
-
-  transition:0.3s;
-}
-
-.downloadBtn:hover{
-  background:#157347;
-  color:white;
-
-  transform:translateY(-2px);
-}
-
-/* ================= ACTION BUTTONS ================= */
-
-.actionButtons{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-}
-
-.actionBtn{
-  width:44px;
-  height:44px;
-
-  border:none;
-
-  border-radius:14px;
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  color:white;
-
-  transition:0.3s;
-
-  font-size:16px;
-}
-
-.actionBtn:hover{
-  transform:
-  translateY(-3px)
-  scale(1.05);
-}
-
-.viewBtn{
-  background:#0d6efd;
-}
-
-.editBtn{
-  background:#198754;
-}
-
-.deleteBtn{
-  background:#dc3545;
-}
-
-/* ================= BUTTONS ================= */
-
-.apraisalBtn{
-  border:none;
-
-  background:
-  linear-gradient(
-    135deg,
-    #6610f2,
-    #8b5cf6
-  );
-
-  color:white;
-
-  padding:11px 18px;
-
-  border-radius:14px;
-
-  font-weight:700;
-
-  transition:0.3s;
-}
-
-.apraisalBtn:hover{
-  transform:
-  translateY(-3px)
-  scale(1.03);
-}
-
-.downloadAllBtn{
-  border:none;
-
-  background:
-  linear-gradient(
-    135deg,
-    #198754,
-    #20c997
-  );
-
-  color:white;
-
-  padding:11px 18px;
-
-  border-radius:14px;
-
-  display:flex;
-  align-items:center;
-  gap:10px;
-
-  font-weight:700;
-
-  transition:0.3s;
-}
-
-.downloadAllBtn:hover{
-  transform:
-  translateY(-3px)
-  scale(1.03);
-}
-
-/* ================= EMPTY ================= */
-
-.emptyBox{
-  text-align:center;
-
-  padding:50px;
-
-  font-size:18px;
-  font-weight:700;
-
-  color:#6c757d;
-}
-
-/* ================= MODAL ================= */
-
-.modalOverlay{
-  position:fixed;
-  inset:0;
-
-  background:
-  rgba(0,0,0,0.55);
-
-  display:flex;
-  align-items:center;
-  justify-content:center;
-
-  padding:20px;
-
-  z-index:9999;
-
-  backdrop-filter:blur(4px);
-}
-
-.modalBox{
-  width:900px;
-  max-width:100%;
-
-  background:white;
-
-  border-radius:30px;
-
-  padding:30px;
-
-  animation:modalPop 0.35s ease;
-
-  position:relative;
-}
-
-@keyframes modalPop{
-  from{
-    opacity:0;
-    transform:
-    scale(0.9)
-    translateY(20px);
-  }
-
-  to{
-    opacity:1;
-    transform:
-    scale(1)
-    translateY(0);
-  }
-}
-
-.modalTop{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-
-  margin-bottom:25px;
-}
-
-.modalTitle{
-  margin:0;
-
-  font-size:28px;
-  font-weight:800;
-}
-
-.closeIconBtn{
-  width:45px;
-  height:45px;
-
-  border:none;
-
-  border-radius:14px;
-
-  background:#f1f3f5;
-
-  font-size:18px;
-
-  transition:0.3s;
-}
-
-.closeIconBtn:hover{
-  background:#dc3545;
-  color:white;
-
-  transform:
-  rotate(90deg)
-  scale(1.05);
-}
-
-/* ================= EMPLOYEE CARD ================= */
-
-.empHeaderCard{
-  display:flex;
-  align-items:center;
-  gap:18px;
-
-  padding:22px;
-
-  border-radius:24px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #eef4ff,
-    #f8fbff
-  );
-
-  margin-bottom:28px;
-}
-
-.largeCircle{
-  width:80px;
-  height:80px;
-
+.employeeAvatar{
+  width:42px;
+  height:42px;
   border-radius:50%;
-
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #6610f2
-  );
-
+  background:#0d6efd;
   color:white;
-
   display:flex;
   align-items:center;
   justify-content:center;
-
-  font-size:30px;
-  font-weight:800;
+  font-weight:bold;
+  flex-shrink:0;
 }
 
-.empHeaderCard h4{
-  margin:0;
-  font-size:28px;
-  font-weight:800;
-}
-
-.empHeaderCard p{
-  margin:4px 0 0;
-  color:#6c757d;
-  font-size:15px;
-}
-
-/* ================= DATE CARDS ================= */
-
-.dateCardsRow{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:20px;
-}
-
-.dateCard{
-  position:relative;
-
-  overflow:hidden;
-
-  border-radius:24px;
-
-  padding:28px;
-
+.largeAvatar{
+  width:70px;
+  height:70px;
+  border-radius:50%;
+  background:#0d6efd;
   color:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  font-weight:bold;
+}
 
-  transition:0.35s;
+/* FILE IMAGE */
 
+.fileImage{
+  width:70px;
+  height:70px;
+  object-fit:cover;
   cursor:pointer;
+  border-radius:8px;
 }
 
-.dateCard::after{
-  content:"";
+/* EMPLOYEE BOX */
 
-  position:absolute;
-  inset:0;
-
-  background:
-  linear-gradient(
-    rgba(255,255,255,0.15),
-    transparent
-  );
-
-  opacity:0;
-
-  transition:0.3s;
+.employeeBox{
+  min-width:180px;
 }
 
-.dateCard:hover::after{
-  opacity:1;
+/* CELL */
+
+.minCell{
+  min-width:130px;
 }
 
-.dateCard:hover{
-  transform:
-  translateY(-6px)
-  scale(1.02);
-}
+/* ========================= */
+/* LAPTOP + IPAD PRO */
+/* ========================= */
 
-.joinCard{
-  background:
-  linear-gradient(
-    135deg,
-    #0d6efd,
-    #3d8bfd
-  );
-}
+@media (max-width:1366px){
 
-.appraisalCard{
-  background:
-  linear-gradient(
-    135deg,
-    #6610f2,
-    #8b5cf6
-  );
-}
+  .profileTable{
+    min-width:1150px;
+  }
 
-.nextCard{
-  background:
-  linear-gradient(
-    135deg,
-    #198754,
-    #20c997
-  );
-}
+  .profileTable th,
+  .profileTable td{
+    padding:12px 10px;
+    font-size:13px;
+  }
 
-.dateLabel{
-  font-size:15px;
-  opacity:0.92;
+  .fileImage{
+    width:60px;
+    height:60px;
+  }
 
-  margin-bottom:12px;
-}
-
-.dateValue{
-  font-size:28px;
-  font-weight:800;
-
-  letter-spacing:1px;
-}
-
-/* ================= CLOSE BTN ================= */
-
-.closeBtn{
-  margin-top:30px;
-
-  width:100%;
-  height:56px;
-
-  border:none;
-
-  border-radius:18px;
-
-  background:
-  linear-gradient(
-    135deg,
-    #dc3545,
-    #ff5c6c
-  );
-
-  color:white;
-
-  font-size:17px;
-  font-weight:800;
-
-  transition:0.3s;
-}
-
-.closeBtn:hover{
-  transform:
-  translateY(-3px)
-  scale(1.01);
-}
-
-/* ================= RESPONSIVE ================= */
-
-@media(max-width:1200px){
-
-  .headerLeft h3{
-    font-size:28px;
+  .profileTable .btn{
+    font-size:12px;
+    padding:6px 10px;
   }
 
 }
 
-@media(max-width:992px){
+/* ========================= */
+/* TABLET */
+/* ========================= */
 
-  .dateCardsRow{
-    grid-template-columns:1fr;
+@media(max-width:991px){
+
+  .profileTable{
+    min-width:1000px;
   }
 
-  .modalBox{
-    width:100%;
+  .profileCard .card-body{
+    padding:16px;
   }
 
-}
-
-@media(max-width:768px){
-
-  .page{
-    padding:15px;
+  .profileAvatar{
+    width:52px;
+    height:52px;
+    font-size:20px;
   }
 
-  .cardBox{
-    padding:20px;
-    border-radius:22px;
-  }
-
-  .headerSection{
-    flex-direction:column;
-    align-items:flex-start;
-  }
-
-  .headerButtons{
-    width:100%;
-  }
-
-  .exportBtn,
-  .downloadZipBtn{
-    width:100%;
-  }
-
-  .topControls{
-    flex-direction:column;
-  }
-
-  .searchBox,
-  .filterBox{
-    width:100%;
-  }
-
-  .headerLeft h3{
-    font-size:22px;
-  }
-
-  .iconBox{
-    width:58px;
-    height:58px;
+  .largeAvatar{
+    width:60px;
+    height:60px;
     font-size:24px;
   }
 
-  .employeeTable{
-    min-width:2000px;
+  .profileTable th,
+  .profileTable td{
+    padding:10px 8px;
+    font-size:12px;
   }
 
-  .modalBox{
-    padding:20px;
-    border-radius:22px;
+  .fileImage{
+    width:55px;
+    height:55px;
   }
 
-  .modalTitle{
-    font-size:22px;
-  }
-
-  .empHeaderCard{
-    flex-direction:column;
-    text-align:center;
-  }
-
-  .dateValue{
-    font-size:22px;
+  .profileTable .btn{
+    font-size:11px;
+    padding:5px 8px;
+    gap:4px;
   }
 
 }
 
+/* ========================= */
+/* MOBILE */
+/* ========================= */
+
+@media(max-width:768px){
+
+  .profileTable{
+    min-width:900px;
+  }
+
+  .profileAvatar{
+    width:48px;
+    height:48px;
+    font-size:18px;
+  }
+
+  .employeeAvatar{
+    width:38px;
+    height:38px;
+    font-size:14px;
+  }
+
+  .largeAvatar{
+    width:55px;
+    height:55px;
+    font-size:22px;
+  }
+
+  .profileTable th,
+  .profileTable td{
+    padding:8px;
+    font-size:11px;
+  }
+
+  .fileImage{
+    width:50px;
+    height:50px;
+  }
+
+  .profileTable .btn{
+    font-size:10px;
+    padding:4px 7px;
+  }
+
+}
+
+/* ========================= */
+/* EXTRA SMALL */
+/* ========================= */
+
+@media(max-width:576px){
+
+  .profileTable{
+    min-width:850px;
+  }
+
+  .profileCard .card-body{
+    padding:12px;
+  }
+
+  .profileAvatar{
+    width:44px;
+    height:44px;
+    font-size:16px;
+  }
+
+}
+
+/* MODAL */
+
+.modal-content{
+  border-radius:16px;
+}
+
+.modal-body .card{
+  border-radius:14px;
+}
+
+/* IMPORTANT */
+
+body{
+  overflow-x:hidden;
+}
+
+.container-fluid{
+  overflow-x:hidden;
+}
+
 `}</style>
-    </div>
+    </>
   );
 }
 

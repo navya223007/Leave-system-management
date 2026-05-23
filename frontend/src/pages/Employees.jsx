@@ -9,17 +9,40 @@ function Employees() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
 
-  // ✅ DELETE EMPLOYEE
+  // ================= PAGINATION ADDED =================
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  const totalPages = Math.ceil(employees.length / itemsPerPage);
+
+  const paginatedEmployees = employees.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage,
+  );
+
+  const goPrev = () => {
+    if (currentPage > 1) setCurrentPage(currentPage - 1);
+  };
+
+  const goNext = () => {
+    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+  };
+
+  // reset page when data changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [employees]);
+
+  // ====================================================
+
+  // DELETE
   const handleDelete = async (id) => {
     if (!id) {
       alert("Invalid ID");
       return;
     }
 
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete?"
-    );
-
+    const confirmDelete = window.confirm("Are you sure you want to delete?");
     if (!confirmDelete) return;
 
     try {
@@ -28,7 +51,6 @@ function Employees() {
       alert("Deleted successfully");
 
       const res = await axios.get(`${API}/employees-reports`);
-
       setEmployees(res.data);
     } catch (err) {
       console.log(err);
@@ -42,12 +64,11 @@ function Employees() {
     }
   };
 
-  // ✅ LOAD EMPLOYEES
+  // LOAD
   useEffect(() => {
     const loadEmployees = async () => {
       try {
         const res = await axios.get(`${API}/employees-reports`);
-
         setEmployees(res.data);
       } catch (error) {
         console.log("Error fetching employees:", error);
@@ -62,11 +83,10 @@ function Employees() {
     loadEmployees();
   }, []);
 
-  // ✅ FULL ROW COLORS
+  // ROW COLORS (UNCHANGED)
   const getRowStyle = (empId) => {
     if (!empId) return {};
 
-    // ADMIN
     if (empId.startsWith("ADMIN")) {
       return {
         background:
@@ -76,7 +96,6 @@ function Employees() {
       };
     }
 
-    // EMP
     if (empId.startsWith("EMP")) {
       return {
         background:
@@ -86,7 +105,6 @@ function Employees() {
       };
     }
 
-    // SES-SE
     if (empId.startsWith("SES-SE")) {
       return {
         background:
@@ -96,7 +114,6 @@ function Employees() {
       };
     }
 
-    // SES-TE
     if (empId.startsWith("SES-TE")) {
       return {
         background:
@@ -106,7 +123,6 @@ function Employees() {
       };
     }
 
-    // SES-HR
     if (empId.startsWith("SES-HR")) {
       return {
         background:
@@ -116,7 +132,6 @@ function Employees() {
       };
     }
 
-    // SES-TST
     if (empId.startsWith("SES-TST")) {
       return {
         background:
@@ -131,211 +146,75 @@ function Employees() {
 
   return (
     <>
-      <style>
-        {`
+      <style>{`
         tbody tr td {
           background: transparent !important;
         }
-      `}
-      </style>
+      `}</style>
 
       <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 p-4 md:p-6 lg:p-8 xl:p-10">
-
-        {/* ANIMATED CIRCLES */}
-        <div className="absolute w-24 h-24 md:w-32 md:h-32 xl:w-40 xl:h-40 bg-sky-400 rounded-full top-10 left-5 opacity-30 animate-pulse"></div>
-
-        <div className="absolute w-32 h-32 md:w-44 md:h-44 xl:w-52 xl:h-52 bg-purple-400 rounded-full bottom-10 right-5 opacity-30 animate-pulse"></div>
-
-        <div className="absolute w-20 h-20 md:w-28 md:h-28 xl:w-36 xl:h-36 bg-green-400 rounded-full top-1/2 right-1/4 opacity-30 animate-pulse"></div>
-
         <div className="relative z-10 max-w-7xl mx-auto">
-
           {/* HEADER */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
-
-            <h2 className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-center">
-              Employee List
-            </h2>
-
-            <button
-              onClick={() => navigate("/admin/create-employees")}
-              className="btn btn-success px-4 py-2 text-sm md:text-base xl:text-lg"
-            >
-              + Create Employee
-            </button>
+          <div className="flex justify-between mb-4">
+            <h2 className="text-xl font-bold">Employee List</h2>
           </div>
 
           {/* TABLE */}
-          <div className="bg-white bg-opacity-95 p-4 lg:p-6 xl:p-8 rounded-4 shadow-lg overflow-x-auto">
-
+          <div className="bg-white bg-opacity-95 p-4 rounded-4 shadow-lg overflow-x-auto">
             <table
               className="table text-nowrap w-full align-middle"
-              style={{
-                borderCollapse: "separate",
-                borderSpacing: "0 12px",
-              }}
+              style={{ borderCollapse: "separate", borderSpacing: "0 12px" }}
             >
               <thead className="table-primary">
                 <tr>
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Emp ID
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Name
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Email
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Password
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Role
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small">
-                    Department
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small hidden lg:table-cell">
-                    Sub Department
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small hidden md:table-cell">
-                    Employee Type
-                  </th>
-
-                  <th className="px-2 py-2 px-md-3 py-md-3 small text-center">
-                    Actions
-                  </th>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Password</th>
+                  <th>Role</th>
+                  <th>Department</th>
+                  <th>Sub Department</th>
+                  <th>Employee Type</th>
+                  <th className="text-center">Actions</th>
                 </tr>
               </thead>
 
               <tbody>
-                {employees.length > 0 ? (
-                  employees.map((emp) => (
-                    <tr
-                      key={emp.id}
-                      style={{
-                        ...getRowStyle(emp.emp_id),
-                        transition: "all 0.3s ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = "scale(1.01)";
-                        e.currentTarget.style.boxShadow =
-                          "0 10px 25px rgba(0,0,0,0.15)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = "scale(1)";
-                        e.currentTarget.style.boxShadow = "none";
-                      }}
-                    >
+                {paginatedEmployees.length > 0 ? (
+                  paginatedEmployees.map((emp) => (
+                    <tr key={emp.id} style={getRowStyle(emp.emp_id)}>
+                      <td>{emp.emp_id}</td>
+                      <td>{emp.name}</td>
+                      <td>{emp.email}</td>
+                      <td>{emp.password}</td>
+                      <td>{emp.role}</td>
+                      <td>{emp.department}</td>
+                      <td>{emp.subDepartment}</td>
+                      <td>{emp.employeeType}</td>
 
-                      {/* EMP ID */}
-                      <td
-                        className="fw-bold px-2 py-2 px-md-3 py-md-3 small"
-                        style={{
-                          borderTopLeftRadius: "14px",
-                          borderBottomLeftRadius: "14px",
-                        }}
-                      >
-                        {emp.emp_id}
-                      </td>
-
-                      {/* NAME */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small fw-semibold">
-                        {emp.name}
-                      </td>
-
-                      {/* EMAIL */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small">
-                        {emp.email}
-                      </td>
-
-                      {/* PASSWORD */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small fw-bold">
-                        {emp.password}
-                      </td>
-
-                      {/* ROLE */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small">
-                        {emp.role}
-                      </td>
-
-                      {/* DEPARTMENT */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small">
-                        {emp.department}
-                      </td>
-
-                      {/* SUB DEPARTMENT */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small hidden lg:table-cell">
-                        {emp.subDepartment}
-                      </td>
-
-                      {/* EMPLOYEE TYPE */}
-                      <td className="px-2 py-2 px-md-3 py-md-3 small hidden md:table-cell">
-                        {emp.employeeType}
-                      </td>
-
-                      {/* ACTIONS */}
-                      <td
-                        className="px-2 py-2 px-md-3 py-md-3"
-                        style={{
-                          borderTopRightRadius: "14px",
-                          borderBottomRightRadius: "14px",
-                        }}
-                      >
-                        <div
-                          className="d-flex justify-content-center flex-nowrap"
-                          style={{
-                            gap: "8px",
-                            minWidth: "120px",
-                          }}
-                        >
-
-                          {/* VIEW */}
+                      <td>
+                        <div className="d-flex gap-2 justify-content-center">
                           <button
+                            className="btn btn-primary btn-sm"
                             onClick={() =>
                               navigate(`/admin/employees/view/${emp.id}`)
                             }
-                            className="btn btn-sm btn-primary d-flex align-items-center justify-content-center"
-                            style={{
-                              minWidth: "38px",
-                              height: "38px",
-                              borderRadius: "10px",
-                            }}
                           >
                             <FaEye />
                           </button>
 
-                          {/* EDIT */}
                           <button
+                            className="btn btn-warning btn-sm"
                             onClick={() =>
                               navigate(`/admin/employees/edit/${emp.id}`)
                             }
-                            className="btn btn-sm btn-warning d-flex align-items-center justify-content-center"
-                            style={{
-                              minWidth: "38px",
-                              height: "38px",
-                              borderRadius: "10px",
-                            }}
                           >
                             <FaEdit />
                           </button>
 
-                          {/* DELETE */}
                           <button
+                            className="btn btn-danger btn-sm"
                             onClick={() => handleDelete(emp.id)}
-                            className="btn btn-sm btn-danger d-flex align-items-center justify-content-center"
-                            style={{
-                              minWidth: "38px",
-                              height: "38px",
-                              borderRadius: "10px",
-                            }}
                           >
                             <FaTrash />
                           </button>
@@ -345,10 +224,7 @@ function Employees() {
                   ))
                 ) : (
                   <tr>
-                    <td
-                      colSpan="9"
-                      className="text-center py-4 fw-bold"
-                    >
+                    <td colSpan="9" className="text-center">
                       No Employees Found
                     </td>
                   </tr>
@@ -357,11 +233,36 @@ function Employees() {
             </table>
           </div>
 
-          {/* BACK BUTTON */}
+          {/* ================= PAGINATION UI ================= */}
+          {employees.length > 0 && (
+            <div className="d-flex justify-content-center align-items-center gap-3 mt-3">
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={goPrev}
+                disabled={currentPage === 1}
+              >
+                Prev
+              </button>
+
+              <span className="text-white fw-bold">
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={goNext}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          )}
+
+          {/* BACK */}
           <div className="mt-4">
             <button
               onClick={() => navigate("/admin/dashboard")}
-              className="btn btn-secondary px-4 py-2 text-sm md:text-base xl:text-lg"
+              className="btn btn-secondary"
             >
               ← Back
             </button>
