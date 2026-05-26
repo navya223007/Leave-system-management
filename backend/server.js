@@ -168,12 +168,20 @@ app.post("/api/auth/logout", (req, res) => {
 app.get("/profile", verifyToken, (req, res) => {
   res.json({ message: "Protected data", user: req.user });
 });
-
 // ================= EMPLOYEE APIs =================
+
+const designationPrefixMap = {
+  TE: "SES-TE",
+  SE: "SES-SE",
+  HR: "SES-HR",
+  TESE: "SES-TST", // Match frontend value "TESE" to backend prefix
+  HE: "SES-HE", // Added support for Hardware Engineers
+};
+
+// --- CREATE EMPLOYEE ---
 app.post("/create-employees", verifyToken, (req, res) => {
   console.log("📝 Create Employee Body:", req.body);
   const userRole = (req.user.role || "").toString().trim().toLowerCase();
-  console.log("👤 User Role:", userRole);
 
   if (userRole !== "admin") {
     return res.status(403).json({
@@ -183,24 +191,18 @@ app.post("/create-employees", verifyToken, (req, res) => {
 
   const d = req.body;
 
-  // ================= VALIDATIONS =================
-
+  // VALIDATIONS
   if (!d.name || !d.email || !d.password) {
-    return res.status(400).json({
-      message: "Name, Email and Password are required",
-    });
+    return res
+      .status(400)
+      .json({ message: "Name, Email and Password are required" });
   }
 
-  // EMAIL VALIDATION
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
   if (!emailRegex.test(d.email)) {
-    return res.status(400).json({
-      message: "Invalid email format",
-    });
+    return res.status(400).json({ message: "Invalid email format" });
   }
 
-  // EMPLOYEE VALIDATION
   if (
     d.role === "employee" &&
     (!d.department || !d.subDepartment || !d.employeeType)
@@ -211,71 +213,35 @@ app.post("/create-employees", verifyToken, (req, res) => {
     });
   }
 
-  // ================= GET LAST EMPLOYEE ID =================
-  // ================= DESIGNATION PREFIX =================
-
-  const designationPrefixMap = {
-    TE: "SES-TE",
-    SE: "SES-SE",
-    HR: "SES-HR",
-    TST: "SES-TST",
-  };
-
   const prefix = designationPrefixMap[d.designation];
-
   if (!prefix) {
-    return res.status(400).json({
-      message: "Invalid designation selected",
-    });
+    return res.status(400).json({ message: "Invalid designation selected" });
   }
 
-  // ================= GET LAST EMPLOYEE ID =================
+  // GENERATE NEW ID
+  const getLastIdSql = `SELECT emp_id FROM users WHERE emp_id LIKE '${prefix}%' ORDER BY emp_id DESC LIMIT 1`;
 
-  const getLastIdSql = `
-  SELECT emp_id
-  FROM users
-  WHERE emp_id LIKE '${prefix}%'
-  ORDER BY emp_id DESC
-  LIMIT 1
-`;
   db.query(getLastIdSql, (err, result) => {
-    if (err) {
-      return res.status(500).json(err);
-    }
+    if (err) return res.status(500).json(err);
 
     let nextEmpId = `${prefix}001`;
-
     if (result.length > 0) {
       const lastEmpId = result[0].emp_id;
-
       const lastNumber = parseInt(lastEmpId.replace(prefix, ""));
-
       const nextNumber = lastNumber + 1;
-
       nextEmpId = `${prefix}${String(nextNumber).padStart(3, "0")}`;
     }
 
-    // ================= INSERT USER =================
-
     const insertSql = `
-      INSERT INTO users
-      (
-        emp_id,
-        name,
-        email,
-        password,
-        role,
-        department,
-        employeeType,
-        subDepartment
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO users (emp_id, designation, name, email, password, role, department, employeeType, subDepartment)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     db.query(
       insertSql,
       [
         nextEmpId,
+        d.designation,
         d.name.trim(),
         d.email.trim(),
         d.password,
@@ -287,14 +253,10 @@ app.post("/create-employees", verifyToken, (req, res) => {
       (err) => {
         if (err) {
           if (err.code === "ER_DUP_ENTRY") {
-            return res.status(400).json({
-              message: "Email already exists",
-            });
+            return res.status(400).json({ message: "Email already exists" });
           }
-
           return res.status(500).json(err);
         }
-
         res.status(201).json({
           message: "Employee created successfully",
           emp_id: nextEmpId,
@@ -304,29 +266,92 @@ app.post("/create-employees", verifyToken, (req, res) => {
   });
 });
 
-app.get("/employees-reports", verifyToken, (req, res) => {
-  const sql = `
-    SELECT 
-      id,
-      emp_id,
-      name,
-      email,
-      password,
-      role,
-      department,
-      subDepartment,
-      employeeType
-    FROM users
-    ORDER BY emp_id ASC
-  `;
+// --- UPDATE EMPLOYEE ---
+app.put("/employees/:id", verifyToken, (req, res) => {
+  const d = req.body;
+  const employeeId = req.params.id;
 
+  // First fetch existing employee record to compare designations
+  db.query(
+    "SELECT designation, emp_id FROM users WHERE id = ?",
+    [employeeId],
+    (err, currentRecord) => {
+      if (err) return res.status(500).json(err);
+      if (currentRecord.length === 0)
+        return res.status(404).json({ message: "Employee not found" });
+
+      const existingEmployee = currentRecord[0];
+      const prefix = designationPrefixMap[d.designation];
+
+      if (!prefix) {
+        return res
+          .status(400)
+          .json({ message: "Invalid designation selected" });
+      }
+
+      // Execution helper to carry out the update statement execution
+      const executeUpdate = (finalEmpId) => {
+        const sql = `
+        UPDATE users 
+        SET emp_id=?, designation=?, name=?, email=?, role=?, department=?, subDepartment=?, employeeType=?
+        WHERE id=?
+      `;
+        db.query(
+          sql,
+          [
+            finalEmpId,
+            d.designation,
+            d.name,
+            d.email,
+            d.role,
+            d.department,
+            d.subDepartment,
+            d.employeeType,
+            employeeId,
+          ],
+          (err) => {
+            if (err) return res.status(500).json(err);
+            res.json({
+              message: "Employee updated successfully",
+              emp_id: finalEmpId,
+            });
+          },
+        );
+      };
+
+      // ONLY generate a new ID if the designation has explicitly changed
+      if (existingEmployee.designation !== d.designation) {
+        const getLastIdSql = `SELECT emp_id FROM users WHERE emp_id LIKE ? ORDER BY emp_id DESC LIMIT 1`;
+        db.query(getLastIdSql, [`${prefix}%`], (err, result) => {
+          if (err) return res.status(500).json(err);
+
+          let nextEmpId = `${prefix}001`;
+          if (result.length > 0) {
+            const lastEmpId = result[0].emp_id;
+            const lastNumber = parseInt(lastEmpId.replace(prefix, ""));
+            const nextNumber = lastNumber + 1;
+            nextEmpId = `${prefix}${String(nextNumber).padStart(3, "0")}`;
+          }
+          executeUpdate(nextEmpId);
+        });
+      } else {
+        // Keep old employee configuration id if designation is unmodified
+        executeUpdate(existingEmployee.emp_id);
+      }
+    },
+  );
+});
+
+// --- GET ALL REPORTS ---
+app.get("/employees-reports", verifyToken, (req, res) => {
+  const sql = `SELECT id, emp_id, designation, name, email, password, role, department, subDepartment, employeeType FROM users ORDER BY emp_id ASC`;
   db.query(sql, (err, result) => {
     if (err) return res.status(500).json(err);
-
     res.json(result);
   });
 });
 
+// --- GET SINGLE EMPLOYEE ---
 app.get("/employees/:id", verifyToken, (req, res) => {
   db.query("SELECT * FROM users WHERE id=?", [req.params.id], (err, result) => {
     if (err) return res.status(500).json(err);
@@ -336,94 +361,7 @@ app.get("/employees/:id", verifyToken, (req, res) => {
   });
 });
 
-app.put("/employees/:id", verifyToken, (req, res) => {
-  const d = req.body;
-
-  const designationPrefixMap = {
-    TE: "SES-TE",
-    SE: "SES-SE",
-    HR: "SES-HR",
-    TST: "SES-TST",
-  };
-
-  const prefix = designationPrefixMap[d.designation];
-
-  if (!prefix) {
-    return res.status(400).json({
-      message: "Invalid designation selected",
-    });
-  }
-
-  // GET LAST EMPLOYEE ID OF SAME PREFIX
-  const getLastIdSql = `
-    SELECT emp_id
-    FROM users
-    WHERE emp_id LIKE ?
-    ORDER BY emp_id DESC
-    LIMIT 1
-  `;
-
-  db.query(getLastIdSql, [`${prefix}%`], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).json(err);
-    }
-
-    let nextEmpId = `${prefix}001`;
-
-    if (result.length > 0) {
-      const lastEmpId = result[0].emp_id;
-
-      const lastNumber = parseInt(lastEmpId.replace(prefix, ""));
-
-      const nextNumber = lastNumber + 1;
-
-      nextEmpId = `${prefix}${String(nextNumber).padStart(3, "0")}`;
-    }
-
-    // UPDATE USER
-    const sql = `
-      UPDATE users 
-      SET 
-        emp_id=?,
-        designation=?,
-        name=?,
-        email=?,
-        role=?,
-        department=?,
-        subDepartment=?,
-        employeeType=?
-      WHERE id=?
-    `;
-
-    db.query(
-      sql,
-      [
-        nextEmpId,
-        d.designation,
-        d.name,
-        d.email,
-        d.role,
-        d.department,
-        d.subDepartment,
-        d.employeeType,
-        req.params.id,
-      ],
-      (err) => {
-        if (err) {
-          console.log(err);
-          return res.status(500).json(err);
-        }
-
-        res.json({
-          message: "Employee updated successfully",
-          emp_id: nextEmpId,
-        });
-      },
-    );
-  });
-});
-
+// --- DELETE EMPLOYEE ---
 app.delete("/employees/:id", verifyToken, (req, res) => {
   db.query("DELETE FROM users WHERE id=?", [req.params.id], (err) => {
     if (err) return res.status(500).json(err);
@@ -546,6 +484,48 @@ app.put("/api/leaves/mark-read/:id", verifyToken, (req, res) => {
   );
 });
 
+// app.get("/api/leaves/report", verifyToken, (req, res) => {
+//   const { role, emp_id, month, status } = req.query;
+//   let sql = "SELECT * FROM leaves WHERE 1=1";
+//   const params = [];
+
+//   if (role === "employee" || (role === "admin" && emp_id && emp_id !== "all")) {
+//     sql += " AND emp_id = ?";
+//     params.push(emp_id);
+//   }
+
+//   if (month && month !== "all") {
+//     sql += " AND MONTH(created_at) = ?";
+//     params.push(month);
+//   }
+
+//   if (status && status !== "all") {
+//     sql += " AND status = ?";
+//     params.push(status);
+//   }
+
+//   sql += " ORDER BY created_at DESC";
+
+//   db.query(sql, params, (err, result) => {
+//     if (err) return res.status(500).json(err);
+//     const data = result.map((r) => ({
+//       ...r,
+//       selected_dates: (() => {
+//         try {
+//           return typeof r.selected_dates === "string"
+//             ? JSON.parse(r.selected_dates)
+//             : r.selected_dates;
+//         } catch {
+//           return [];
+//         }
+//       })(),
+//     }));
+//     res.json(data);
+//   });
+// });
+
+// ================= DASHBOARD APIs =================
+
 app.get("/api/leaves/report", verifyToken, (req, res) => {
   const { role, emp_id, month, status } = req.query;
   let sql = "SELECT * FROM leaves WHERE 1=1";
@@ -556,6 +536,7 @@ app.get("/api/leaves/report", verifyToken, (req, res) => {
     params.push(emp_id);
   }
 
+  // Uses created_at timestamp to accurately capture standard calendar months
   if (month && month !== "all") {
     sql += " AND MONTH(created_at) = ?";
     params.push(month);
@@ -570,23 +551,37 @@ app.get("/api/leaves/report", verifyToken, (req, res) => {
 
   db.query(sql, params, (err, result) => {
     if (err) return res.status(500).json(err);
+
     const data = result.map((r) => ({
       ...r,
+      // Normalize empty strings to explicit nulls so your frontend filters act reliably
+      reason_text:
+        r.reason_type === "other" && r.reason_text
+          ? r.reason_text.trim()
+          : null,
+      date:
+        r.leave_type === "half" ||
+        (r.leave_type === "full" && r.sub_type === "single")
+          ? r.date
+          : null,
+
       selected_dates: (() => {
-        try {
-          return typeof r.selected_dates === "string"
-            ? JSON.parse(r.selected_dates)
-            : r.selected_dates;
-        } catch {
-          return [];
+        if (r.leave_type === "full" && r.sub_type === "multi") {
+          try {
+            return typeof r.selected_dates === "string"
+              ? JSON.parse(r.selected_dates)
+              : r.selected_dates || [];
+          } catch {
+            return [];
+          }
         }
+        return []; // Clean fallback for non-multiple rows
       })(),
     }));
+
     res.json(data);
   });
 });
-
-// ================= DASHBOARD APIs =================
 app.get("/api/dashboard/admin-counts", verifyToken, (req, res) => {
   db.query(
     "SELECT SUM(status='pending') AS pending, SUM(status='approved') AS approved, SUM(status='rejected') AS rejected FROM leaves",
@@ -1168,9 +1163,6 @@ app.get("/api/download-file/:type/:filename", (req, res) => {
     }
   });
 });
-// ======================================================
-// DOWNLOAD SINGLE EMPLOYEE FILES ZIP
-// ======================================================
 
 // ======================================================
 // DOWNLOAD FULL EMPLOYEE ZIP
@@ -1510,7 +1502,6 @@ app.get("/api/export-all-personal-details", async (req, res) => {
     });
   }
 });
-// ================= FRONTEND BUILD =================
 
 /// ================= FRONTEND BUILD =================
 

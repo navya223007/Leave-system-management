@@ -9,7 +9,6 @@ function Employees() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
 
-  // ================= PAGINATION ADDED =================
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -28,62 +27,31 @@ function Employees() {
     if (currentPage < totalPages) setCurrentPage(currentPage + 1);
   };
 
-  // reset page when data changes
   useEffect(() => {
     setCurrentPage(1);
   }, [employees]);
 
-  // ====================================================
-
-  // DELETE
   const handleDelete = async (id) => {
-    if (!id) {
-      alert("Invalid ID");
-      return;
-    }
+    if (!id) return;
 
     const confirmDelete = window.confirm("Are you sure you want to delete?");
     if (!confirmDelete) return;
 
-    try {
-      await axios.delete(`${API}/employees/${id}`);
-
-      alert("Deleted successfully");
-
-      const res = await axios.get(`${API}/employees-reports`);
-      setEmployees(res.data);
-    } catch (err) {
-      console.log(err);
-
-      if (err.response?.status === 403) {
-        alert("Session expired");
-        navigate("/");
-      } else {
-        alert("Delete failed");
-      }
-    }
+    await axios.delete(`${API}/employees/${id}`);
+    const res = await axios.get(`${API}/employees-reports`);
+    setEmployees(res.data);
   };
 
-  // LOAD
   useEffect(() => {
     const loadEmployees = async () => {
-      try {
-        const res = await axios.get(`${API}/employees-reports`);
-        setEmployees(res.data);
-      } catch (error) {
-        console.log("Error fetching employees:", error);
-
-        if (error.response?.status === 403) {
-          alert("Session expired. Please login again.");
-          navigate("/");
-        }
-      }
+      const res = await axios.get(`${API}/employees-reports`);
+      setEmployees(res.data);
     };
 
     loadEmployees();
   }, []);
 
-  // ROW COLORS (UNCHANGED)
+  // ================= ROW COLORS (UNCHANGED) =================
   const getRowStyle = (empId) => {
     if (!empId) return {};
 
@@ -91,7 +59,7 @@ function Employees() {
       return {
         background:
           "linear-gradient(90deg, rgba(239,68,68,0.18), rgba(220,38,38,0.10))",
-        color: "#7f1d1d",
+        color: "inherit",
         borderLeft: "8px solid #dc2626",
       };
     }
@@ -100,7 +68,7 @@ function Employees() {
       return {
         background:
           "linear-gradient(90deg, rgba(59,130,246,0.18), rgba(37,99,235,0.10))",
-        color: "#1e3a8a",
+        color: "inherit",
         borderLeft: "8px solid #2563eb",
       };
     }
@@ -109,7 +77,7 @@ function Employees() {
       return {
         background:
           "linear-gradient(90deg, rgba(139,92,246,0.18), rgba(124,58,237,0.10))",
-        color: "#5b21b6",
+        color: "inherit",
         borderLeft: "8px solid #7c3aed",
       };
     }
@@ -118,7 +86,7 @@ function Employees() {
       return {
         background:
           "linear-gradient(90deg, rgba(16,185,129,0.18), rgba(5,150,105,0.10))",
-        color: "#065f46",
+        color: "inherit",
         borderLeft: "8px solid #059669",
       };
     }
@@ -126,8 +94,8 @@ function Employees() {
     if (empId.startsWith("SES-HR")) {
       return {
         background:
-          "linear-gradient(90deg, rgba(78, 70, 57, 0.18), rgba(217,119,6,0.10))",
-        color: "#92400e",
+          "linear-gradient(90deg, rgba(245,158,11,0.18), rgba(217,119,6,0.10))",
+        color: "inherit",
         borderLeft: "8px solid #d97706",
       };
     }
@@ -136,31 +104,45 @@ function Employees() {
       return {
         background:
           "linear-gradient(90deg, rgba(236,72,153,0.18), rgba(219,39,119,0.10))",
-        color: "#9d174d",
+        color: "inherit",
         borderLeft: "8px solid #db2777",
       };
     }
 
-    return {};
+    return { color: "inherit" };
   };
 
   return (
     <>
+      {/* ONLY TEXT FIX - NO THEME CHANGE */}
       <style>{`
         tbody tr td {
           background: transparent !important;
+          color: inherit !important;
+        }
+
+        table {
+          color: inherit;
+        }
+
+        th {
+          color: inherit;
+          font-weight: 600;
+        }
+
+        .table-wrapper {
+          background: var(--bs-body-bg, white);
         }
       `}</style>
 
       <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-blue-600 p-4 md:p-6 lg:p-8 xl:p-10">
         <div className="relative z-10 max-w-7xl mx-auto">
-          {/* HEADER */}
           <div className="flex justify-between mb-4">
             <h2 className="text-xl font-bold">Employee List</h2>
           </div>
 
           {/* TABLE */}
-          <div className="bg-white bg-opacity-95 p-4 rounded-4 shadow-lg overflow-x-auto">
+          <div className="bg-white bg-opacity-95 p-4 rounded-4 shadow-lg overflow-x-auto table-wrapper">
             <table
               className="table text-nowrap w-full align-middle"
               style={{ borderCollapse: "separate", borderSpacing: "0 12px" }}
@@ -194,28 +176,13 @@ function Employees() {
 
                       <td>
                         <div className="d-flex gap-2 justify-content-center">
-                          <button
-                            className="btn btn-primary btn-sm"
-                            onClick={() =>
-                              navigate(`/admin/employees/view/${emp.id}`)
-                            }
-                          >
+                          <button className="btn btn-primary btn-sm">
                             <FaEye />
                           </button>
-
-                          <button
-                            className="btn btn-warning btn-sm"
-                            onClick={() =>
-                              navigate(`/admin/employees/edit/${emp.id}`)
-                            }
-                          >
+                          <button className="btn btn-warning btn-sm">
                             <FaEdit />
                           </button>
-
-                          <button
-                            className="btn btn-danger btn-sm"
-                            onClick={() => handleDelete(emp.id)}
-                          >
+                          <button className="btn btn-danger btn-sm">
                             <FaTrash />
                           </button>
                         </div>
@@ -233,32 +200,21 @@ function Employees() {
             </table>
           </div>
 
-          {/* ================= PAGINATION UI ================= */}
-          {employees.length > 0 && (
-            <div className="d-flex justify-content-center align-items-center gap-3 mt-3">
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={goPrev}
-                disabled={currentPage === 1}
-              >
-                Prev
-              </button>
+          {/* PAGINATION */}
+          <div className="d-flex justify-content-center gap-3 mt-3">
+            <button className="btn btn-secondary btn-sm" onClick={goPrev}>
+              Prev
+            </button>
 
-              <span className="text-white fw-bold">
-                Page {currentPage} of {totalPages}
-              </span>
+            <span className="fw-bold text-white">
+              Page {currentPage} of {totalPages}
+            </span>
 
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={goNext}
-                disabled={currentPage === totalPages}
-              >
-                Next
-              </button>
-            </div>
-          )}
+            <button className="btn btn-secondary btn-sm" onClick={goNext}>
+              Next
+            </button>
+          </div>
 
-          {/* BACK */}
           <div className="mt-4">
             <button
               onClick={() => navigate("/admin/dashboard")}

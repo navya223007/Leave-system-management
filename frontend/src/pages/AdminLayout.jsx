@@ -14,7 +14,6 @@ function AdminLayout() {
   const [darkMode, setDarkMode] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // detect mobile
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 992);
@@ -35,7 +34,7 @@ function AdminLayout() {
 
   return (
     <div className={darkMode ? "bg-dark text-white" : "bg-light text-dark"}>
-      {/* ================= NAVBAR ================= */}
+      {/* NAVBAR */}
       <Navbar
         toggleSidebar={toggleSidebar}
         user={user}
@@ -44,7 +43,7 @@ function AdminLayout() {
         onLogout={handleLogout}
       />
 
-      {/* ================= LAYOUT ================= */}
+      {/* LAYOUT */}
       <div className="layoutWrapper">
         {/* SIDEBAR */}
         <div
@@ -55,7 +54,7 @@ function AdminLayout() {
           <Sidebar menuItems={adminMenu} isOpen={isOpen} />
         </div>
 
-        {/* OVERLAY (MOBILE ONLY) */}
+        {/* OVERLAY MOBILE */}
         {isMobile && isOpen && (
           <div className="overlay" onClick={() => setIsOpen(false)} />
         )}
@@ -68,76 +67,124 @@ function AdminLayout() {
 
       {/* ================= CSS ================= */}
       <style>{`
-        /* MAIN WRAPPER */
-        .layoutWrapper{
-          display:flex;
-          padding-top:60px;
+        .layoutWrapper {
+          display: flex;
+          padding-top: 60px;
         }
 
-        /* SIDEBAR BASE */
-        .sidebar{
-          position:fixed;
-          top:60px;
-          left:0;
-          height:calc(100vh - 60px);
-          background:#212529;
-          overflow-y:auto;
-          overflow-x:hidden;
-          transition:0.3s;
-          z-index:1050;
+        .sidebar {
+          position: fixed;
+          top: 60px;
+          left: 0;
+          height: calc(100vh - 60px);
+          background: #212529;
+          overflow-y: auto;
+          overflow-x: hidden;
+          transition: 0.3s;
+          z-index: 1050;
         }
 
-        .sidebar.open{
-          width:240px;
+        .sidebar.open {
+          width: 240px;
         }
 
-        .sidebar.closed{
-          width:70px;
+        .sidebar.closed {
+          width: 70px;
         }
 
-        /* CONTENT AREA (IMPORTANT FIX) */
-        .content{
-          flex:1;
-          min-height:calc(100vh - 60px);
-          padding:20px;
-          transition:0.3s;
-          width:100%;
-          overflow-x:hidden;
+        .content {
+          flex: 1;
+          min-height: calc(100vh - 60px);
+          padding: 20px;
+          transition: 0.3s;
+          width: 100%;
+          overflow-x: hidden;
         }
 
-        /* SHIFTING FIX */
-        .shiftOpen{
-          margin-left:240px;
+        .shiftOpen {
+          margin-left: 240px;
         }
 
-        .shiftClosed{
-          margin-left:70px;
+        .shiftClosed {
+          margin-left: 70px;
         }
 
-        /* OVERLAY */
-        .overlay{
-          position:fixed;
-          inset:0;
-          background:rgba(0,0,0,0.5);
-          z-index:1040;
+        .overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.5);
+          z-index: 1040;
         }
 
-        /* ================= MOBILE FIX ================= */
-        @media (max-width: 991px){
-
-          .sidebar{
-            width:240px !important;
-            transform:translateX(${isOpen ? "0" : "-100%"});
+        @media (max-width: 991px) {
+          .sidebar {
+            width: 240px !important;
+            transform: translateX(${isOpen ? "0" : "-100%"});
           }
 
           .shiftOpen,
-          .shiftClosed{
-            margin-left:0 !important;
+          .shiftClosed {
+            margin-left: 0 !important;
           }
 
-          .content{
-            padding:12px;
+          .content {
+            padding: 12px;
           }
+        }
+
+        /* ================= DARK MODE FIX (ONLY COLORS FIX) ================= */
+
+        .bg-dark td,
+        .bg-dark th {
+          color: #e9ecef !important;
+        }
+
+        .bg-dark .text-muted {
+          color: #adb5bd !important;
+        }
+
+        .bg-dark tbody tr:hover {
+          background: rgba(255,255,255,0.06);
+        }
+
+        .bg-dark .card {
+          background-color: #1e1e1e;
+          color: #e9ecef;
+          border-color: #2a2a2a;
+        }
+
+        .bg-dark .form-control,
+        .bg-dark .form-select {
+          background-color: #2a2a2a;
+          color: #fff;
+          border-color: #444;
+        }
+
+        .bg-dark input::placeholder {
+          color: #bbb !important;
+        }
+
+        .bg-dark .pageNumber {
+          background: #2a2a2a;
+          color: #fff;
+        }
+
+        .bg-dark .pageNumber.activePage {
+          background: linear-gradient(135deg,#0d6efd,#6610f2);
+        }
+
+        .bg-dark .descriptionText {
+          color: #d1d1d1 !important;
+        }
+
+        .bg-dark .hoverDescriptionCard {
+          background: #1f1f1f;
+          color: #e9ecef;
+          border: 1px solid #333;
+        }
+
+        .bg-dark .hoverTitle {
+          color: #4dabf7;
         }
       `}</style>
     </div>

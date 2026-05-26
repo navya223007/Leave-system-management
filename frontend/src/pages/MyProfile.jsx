@@ -26,36 +26,36 @@ function MyProfile() {
     const fetchEmployee = async () => {
       try {
         if (!empId) {
+          console.warn("No emp_id found in localStorage!");
           setLoading(false);
           return;
         }
 
         setLoading(true);
-
         const res = await fetch(
           `http://localhost:8000/api/personal-details/${empId}`,
         );
 
         if (!res.ok) {
+          const errorData = await res.json();
+          console.error("Server Responded With Error:", errorData);
+          setEmployee(null);
           setLoading(false);
           return;
         }
 
         const data = await res.json();
-
+        console.log("Employee Data Loaded Successfully:", data);
         setEmployee(data);
-
-        setLoading(false);
       } catch (err) {
-        console.log(err);
-
+        console.error("Network/Fetch Error:", err);
+      } finally {
         setLoading(false);
       }
     };
 
     fetchEmployee();
   }, [empId]);
-
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
 
@@ -98,20 +98,13 @@ function MyProfile() {
                   <p className="text-muted mb-0">Employee Personal Details</p>
                 </div>
               </div>
-
-              {!loading && employee && (
-                <button className="btn btn-success" onClick={handleDownload}>
-                  <FaDownload className="me-2" />
-                  Download Files
-                </button>
-              )}
             </div>
 
             {/* TABLE */}
 
             <div className="table-responsive profileTableWrapper">
               <table className="table table-hover align-middle mb-0 profileTable">
-                <thead className="table-dark">
+                <thead className="table-info">
                   <tr>
                     <th>Employee</th>
                     <th>DOB</th>

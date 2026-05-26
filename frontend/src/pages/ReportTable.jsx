@@ -297,26 +297,62 @@ function ReportTable({ role }) {
                     </td>
 
                     {/* REASON */}
-
                     <td>
-                      <div className="reasonType">{r.reason_type || "-"}</div>
+                      <div
+                        className="reasonType"
+                        style={{
+                          textTransform: "capitalize",
+                          fontWeight: "600",
+                        }}
+                      >
+                        {r.reason_type === "other"
+                          ? "Other Description"
+                          : r.reason_type || "-"}
+                      </div>
 
-                      <small className="reasonText">
-                        {r.reason_text || "-"}
-                      </small>
+                      {r.reason_type === "other" && r.reason_text && (
+                        <small
+                          className="reasonText"
+                          style={{
+                            display: "block",
+                            color: "#64748b",
+                            marginTop: "2px",
+                          }}
+                        >
+                          👉 {r.reason_text}
+                        </small>
+                      )}
                     </td>
 
                     {/* DATE */}
-
                     <td>
-                      <div>
-                        {r.date ? new Date(r.date).toLocaleDateString() : "-"}
-                      </div>
-
-                      {r.selected_dates?.length > 0 && (
-                        <small className="selectedDates">
-                          {r.selected_dates.join(" | ")}
-                        </small>
+                      {r.leave_type === "full" && r.sub_type === "multi" ? (
+                        r.selected_dates && r.selected_dates.length > 0 ? (
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "4px",
+                              maxWidth: "250px",
+                            }}
+                          >
+                            {r.selected_dates.map((d, idx) => (
+                              <span
+                                key={idx}
+                                className="badge bg-secondary"
+                                style={{ fontSize: "11px" }}
+                              >
+                                {d}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-muted">-</span>
+                        )
+                      ) : (
+                        <div style={{ fontWeight: "500" }}>
+                          {r.date ? new Date(r.date).toLocaleDateString() : "-"}
+                        </div>
                       )}
                     </td>
 
