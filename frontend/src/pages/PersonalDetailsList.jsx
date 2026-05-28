@@ -57,18 +57,37 @@ function PersonalDetailsList() {
 
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
+      const searchText = search.toLowerCase();
+
       const empName = (emp.emp_name || "").toLowerCase();
 
       const empId = (emp.emp_id || "").toLowerCase();
 
       const pan = (emp.pan_number || "").toLowerCase();
 
-      const searchText = search.toLowerCase();
+      const aadhaar = (emp.aadhaar_number || "").toLowerCase();
+
+      const ifsc = (emp.ifsc_code || "").toLowerCase();
+
+      const bank = (emp.bank_account_number || "").toLowerCase();
+
+      const dob = emp.date_of_birth
+        ? formatDate(emp.date_of_birth).toLowerCase()
+        : "";
+
+      const doj = emp.date_of_joining
+        ? formatDate(emp.date_of_joining).toLowerCase()
+        : "";
 
       const matchesSearch =
         empName.includes(searchText) ||
         empId.includes(searchText) ||
-        pan.includes(searchText);
+        pan.includes(searchText) ||
+        aadhaar.includes(searchText) ||
+        ifsc.includes(searchText) ||
+        bank.includes(searchText) ||
+        dob.includes(searchText) ||
+        doj.includes(searchText);
 
       const matchesDropdown =
         selectedEmployee === "" || emp.emp_id === selectedEmployee;
@@ -76,7 +95,6 @@ function PersonalDetailsList() {
       return matchesSearch && matchesDropdown;
     });
   }, [employees, search, selectedEmployee]);
-
   // =========================================
   // ACTIONS
   // =========================================
@@ -663,71 +681,250 @@ function PersonalDetailsList() {
         </div>
       )}
       <style>{`
-  
-  html, body {
-    overflow-x: hidden;
-  }
+
+html,
+body{
+  overflow-x:hidden;
+}
+
+/* =========================================
+   CARD
+========================================= */
+
+.bg-light .card{
+  background:#ffffff !important;
+  color:#111827 !important;
+  border:1px solid #e5e7eb !important;
+}
+
+.bg-dark .card{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border:1px solid #374151 !important;
+}
+
+/* =========================================
+   CARD BODY
+========================================= */
+
+.bg-dark .card-body{
+  background:#111827 !important;
+  color:#f9fafb !important;
+}
+
+/* =========================================
+   TEXT FIX
+========================================= */
+
+.bg-dark h1,
+.bg-dark h2,
+.bg-dark h3,
+.bg-dark h4,
+.bg-dark h5,
+.bg-dark h6,
+.bg-dark p,
+.bg-dark span,
+.bg-dark label,
+.bg-dark div{
+  color:#f9fafb !important;
+}
+
+/* EMPLOYEE NAME */
+
+.bg-dark .fw-bold{
+  color:#ffffff !important;
+}
+
+/* EMPLOYEE ID */
+
+.bg-dark small,
+.bg-dark small.text-muted,
+.bg-dark .text-muted{
+  color:#cbd5e1 !important;
+}
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.bg-dark .form-control,
+.bg-dark .form-select,
+.bg-dark .input-group-text{
+  background:#0f172a !important;
+  color:#f9fafb !important;
+  border:1px solid #475569 !important;
+}
+
+.bg-dark .form-control::placeholder{
+  color:#94a3b8 !important;
+}
+
+.bg-dark .form-control:focus,
+.bg-dark .form-select:focus{
+  background:#0f172a !important;
+  color:#ffffff !important;
+  border-color:#3b82f6 !important;
+  box-shadow:none !important;
+}
+
+/* SELECT OPTION */
+
+.bg-dark select option{
+  background:#0f172a !important;
+  color:#ffffff !important;
+}
+
+/* =========================================
+   TABLE
+========================================= */
+
+.table td,
+.table th{
+  white-space:nowrap;
+  vertical-align:middle;
+}
+
+/* MAIN TABLE */
+
+.bg-dark .table{
+  background:#111827 !important;
+  color:#f9fafb !important;
+}
+
+/* TABLE BORDER */
+
+.bg-dark .table-bordered{
+  border-color:#374151 !important;
+}
+
+/* TABLE HEAD */
+
+.bg-dark .table-dark th{
+  background:#0f172a !important;
+  color:#ffffff !important;
+  border-color:#374151 !important;
+}
+
+/* TABLE ROW */
+
+.bg-dark .table tbody tr{
+  background:#111827 !important;
+}
+
+/* TABLE CELLS */
+
+.bg-dark .table tbody tr td{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border-color:#374151 !important;
+}
+
+/* DOB + DOJ FIX */
+
+.bg-dark .table tbody tr td:nth-child(2),
+.bg-dark .table tbody tr td:nth-child(3){
+  color:#ffffff !important;
+  font-weight:500;
+}
+
+/* EMPLOYEE NAME + ID FIX */
+
+.bg-dark .table tbody tr td:first-child div,
+.bg-dark .table tbody tr td:first-child small{
+  color:#ffffff !important;
+}
+
+/* HOVER */
+
+.bg-dark .table-hover tbody tr:hover td{
+  background:#1e293b !important;
+  color:#ffffff !important;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.bg-dark .btn-outline-primary{
+  color:#60a5fa !important;
+  border-color:#60a5fa !important;
+}
+
+.bg-dark .btn-outline-primary:hover{
+  background:#2563eb !important;
+  color:#ffffff !important;
+}
+
+/* =========================================
+   MODAL
+========================================= */
+
+.bg-dark .modal-content{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border:1px solid #374151 !important;
+}
+
+.bg-dark .modal-header,
+.bg-dark .modal-footer{
+  border-color:#374151 !important;
+}
+
+.bg-dark .modal-body{
+  background:#111827 !important;
+  color:#ffffff !important;
+}
+
+.bg-dark .btn-close{
+  filter:invert(1);
+}
+
+/* =========================================
+   IMAGE
+========================================= */
+
+.bg-dark .img-thumbnail{
+  background:#1e293b !important;
+  border:1px solid #475569 !important;
+}
+
+/* =========================================
+   SCROLLBAR
+========================================= */
+
+.table-responsive::-webkit-scrollbar{
+  height:8px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb{
+  background:#475569;
+  border-radius:10px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+.card{
+  overflow:hidden;
+}
+
+@media (max-width:991px){
 
   .table td,
-  .table th {
-    white-space: nowrap;
-    vertical-align: middle;
+  .table th{
+    min-width:140px;
   }
 
-  .card {
-    overflow: hidden;
+}
+
+@media (min-width:992px){
+
+  .table-responsive{
+    overflow-x:auto;
   }
 
-  @media (max-width: 991px) {
-
-    .table td,
-    .table th {
-      min-width: 140px;
-    }
-
-  }
-
-  @media (min-width: 992px) {
-
-    .table-responsive {
-      overflow-x: auto;
-    }
-
-  }
-
-`}</style>
-      <style>{`
-  
-  html, body {
-    overflow-x: hidden;
-  }
-
-  .table td,
-  .table th {
-    white-space: nowrap;
-    vertical-align: middle;
-  }
-
-  .card {
-    overflow: hidden;
-  }
-
-  @media (max-width: 991px) {
-
-    .table td,
-    .table th {
-      min-width: 140px;
-    }
-
-  }
-
-  @media (min-width: 992px) {
-
-    .table-responsive {
-      overflow-x: auto;
-    }
-
-  }
+}
 
 `}</style>
     </>

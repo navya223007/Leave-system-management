@@ -32,20 +32,25 @@ function MyProfile() {
         }
 
         setLoading(true);
+
         const res = await fetch(
           `http://localhost:8000/api/personal-details/${empId}`,
         );
 
         if (!res.ok) {
           const errorData = await res.json();
+
           console.error("Server Responded With Error:", errorData);
+
           setEmployee(null);
+
           setLoading(false);
+
           return;
         }
 
         const data = await res.json();
-        console.log("Employee Data Loaded Successfully:", data);
+
         setEmployee(data);
       } catch (err) {
         console.error("Network/Fetch Error:", err);
@@ -56,6 +61,7 @@ function MyProfile() {
 
     fetchEmployee();
   }, [empId]);
+
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
 
@@ -81,30 +87,42 @@ function MyProfile() {
 
   return (
     <>
-      <div className="container-fluid px-0">
-        <div className="card shadow-sm border-0 profileCard">
+      <div className="container-fluid px-0 py-2">
+        <div className="card shadow-lg border-0 profileCard">
           <div className="card-body p-3 p-md-4">
             {/* HEADER */}
 
-            <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3 mb-4">
-              <div className="d-flex align-items-center gap-3">
-                <div className="profileAvatar">
-                  {employee?.emp_name?.charAt(0) || "E"}
+            <div className="profileHeader mb-4">
+              <div className="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+                <div className="d-flex align-items-center gap-3">
+                  <div className="profileAvatar">
+                    {employee?.emp_name?.charAt(0) || "E"}
+                  </div>
+
+                  <div>
+                    <h3 className="mb-1 fw-bold profileTitle">My Profile</h3>
+
+                    <p className="profileSubTitle mb-0">
+                      Employee Personal Details
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="mb-1 fw-bold">My Profile</h3>
-
-                  <p className="text-muted mb-0">Employee Personal Details</p>
-                </div>
+                <button
+                  className="btn btn-success downloadBtn"
+                  onClick={handleDownload}
+                >
+                  <FaDownload />
+                  Download
+                </button>
               </div>
             </div>
 
             {/* TABLE */}
 
             <div className="table-responsive profileTableWrapper">
-              <table className="table table-hover align-middle mb-0 profileTable">
-                <thead className="table-info">
+              <table className="table align-middle mb-0 profileTable">
+                <thead>
                   <tr>
                     <th>Employee</th>
                     <th>DOB</th>
@@ -118,14 +136,13 @@ function MyProfile() {
                     <th>IFSC</th>
                     <th>Actions</th>
                     <th>Appraisal</th>
-                    <th>Download</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan="13" className="text-center py-5">
+                      <td colSpan="12" className="text-center py-5">
                         Loading...
                       </td>
                     </tr>
@@ -140,11 +157,11 @@ function MyProfile() {
                           </div>
 
                           <div>
-                            <div className="fw-bold text-nowrap">
+                            <div className="fw-bold text-nowrap employeeName">
                               {employee.emp_name}
                             </div>
 
-                            <small className="text-muted text-nowrap">
+                            <small className="employeeId">
                               {employee.emp_id}
                             </small>
                           </div>
@@ -183,7 +200,7 @@ function MyProfile() {
 
                       <td className="minCell">
                         {employee.aadhaar_file ? (
-                          <div className="d-flex flex-column align-items-start gap-2">
+                          <div className="d-flex flex-column gap-2">
                             <img
                               src={`http://localhost:8000/uploads/aadhaar/${employee.aadhaar_file}`}
                               alt="aadhaar"
@@ -228,7 +245,7 @@ function MyProfile() {
 
                       <td className="minCell">
                         {employee.pan_file ? (
-                          <div className="d-flex flex-column align-items-start gap-2">
+                          <div className="d-flex flex-column gap-2">
                             <img
                               src={`http://localhost:8000/uploads/pan/${employee.pan_file}`}
                               alt="pan"
@@ -273,7 +290,7 @@ function MyProfile() {
 
                       <td className="minCell">
                         {employee.bank_file ? (
-                          <div className="d-flex flex-column align-items-start gap-2">
+                          <div className="d-flex flex-column gap-2">
                             <img
                               src={`http://localhost:8000/uploads/bank/${employee.bank_file}`}
                               alt="bank"
@@ -341,29 +358,16 @@ function MyProfile() {
                           className="btn btn-primary btn-sm"
                           onClick={() => {
                             setSelectedEmp(employee);
-
                             setShowAppraisal(true);
                           }}
                         >
                           Appraisal
                         </button>
                       </td>
-
-                      {/* DOWNLOAD */}
-
-                      <td className="minCell">
-                        <button
-                          className="btn btn-success btn-sm d-inline-flex align-items-center gap-2"
-                          onClick={handleDownload}
-                        >
-                          <FaDownload />
-                          <span>Download</span>
-                        </button>
-                      </td>
                     </tr>
                   ) : (
                     <tr>
-                      <td colSpan="13" className="text-center py-5">
+                      <td colSpan="12" className="text-center py-5">
                         No Employee Data Found
                       </td>
                     </tr>
@@ -375,17 +379,18 @@ function MyProfile() {
         </div>
       </div>
 
-      {/* APPRAISAL MODAL */}
+      {/* MODAL */}
 
       {showAppraisal && selectedEmp && (
         <div
           className="modal fade show d-block"
           style={{
-            background: "rgba(0,0,0,0.5)",
+            background: "rgba(0,0,0,0.55)",
+            backdropFilter: "blur(3px)",
           }}
         >
           <div className="modal-dialog modal-dialog-centered modal-lg">
-            <div className="modal-content border-0 shadow">
+            <div className="modal-content border-0 shadow-lg">
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">Employee Appraisal</h5>
 
@@ -405,39 +410,7 @@ function MyProfile() {
                   <div>
                     <h5 className="mb-1 fw-bold">{selectedEmp.emp_name}</h5>
 
-                    <small className="text-muted">{selectedEmp.emp_id}</small>
-                  </div>
-                </div>
-
-                <div className="row g-3">
-                  <div className="col-12 col-md-4">
-                    <div className="card border-primary h-100">
-                      <div className="card-body text-center">
-                        <h6>Joining Date</h6>
-
-                        <div>{formatDate(selectedEmp.date_of_joining)}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="col-12 col-md-4">
-                    <div className="card border-warning h-100">
-                      <div className="card-body text-center">
-                        <h6>Last Appraisal</h6>
-
-                        <div>{formatDate(selectedEmp.last_appraisal_date)}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="col-12 col-md-4">
-                    <div className="card border-success h-100">
-                      <div className="card-body text-center">
-                        <h6>Next Appraisal</h6>
-
-                        <div>{formatDate(selectedEmp.next_appraisal_date)}</div>
-                      </div>
-                    </div>
+                    <small className="employeeId">{selectedEmp.emp_id}</small>
                   </div>
                 </div>
               </div>
@@ -458,89 +431,279 @@ function MyProfile() {
       {/* CSS */}
 
       <style>{`
+/* =========================================================
+   GLOBAL
+========================================================= */
+
+html,
+body{
+  overflow-x:hidden;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+/* =========================================================
+   LIGHT MODE
+========================================================= */
+
+.bg-light{
+  background:#f3f4f6 !important;
+  color:#111827 !important;
+}
+
+.bg-light .profileCard{
+  background:#ffffff !important;
+  border:1px solid #e5e7eb !important;
+  color:#111827 !important;
+}
+
+.bg-light .card-body{
+  background:#ffffff !important;
+  color:#111827 !important;
+}
+
+/* TEXT */
+
+.bg-light .profileTitle,
+.bg-light .employeeName,
+.bg-light td,
+.bg-light h1,
+.bg-light h2,
+.bg-light h3,
+.bg-light h4,
+.bg-light h5,
+.bg-light h6,
+.bg-light span,
+.bg-light div,
+.bg-light p{
+  color:#111827 !important;
+}
+
+.bg-light .employeeId,
+.bg-light .profileSubTitle{
+  color:#6b7280 !important;
+}
+
+/* TABLE HEADER */
+
+.bg-light .profileTable thead{
+  background:linear-gradient(
+    135deg,
+    #2563eb,
+    #3b82f6
+  ) !important;
+}
+
+.bg-light .profileTable thead tr{
+  background:transparent !important;
+}
+
+.bg-light .profileTable thead th{
+  background:transparent !important;
+  color:#ffffff !important;
+  border:none !important;
+  font-weight:700;
+}
+
+/* TABLE BODY */
+
+.bg-light .profileTable tbody tr{
+  background:#ffffff !important;
+}
+
+.bg-light .profileTable tbody td{
+  background:#ffffff !important;
+  color:#111827 !important;
+  border-color:#e5e7eb !important;
+}
+
+.bg-light .profileTable tbody tr:hover td{
+  background:#f8fafc !important;
+}
+
+/* MODAL */
+
+.bg-light .modal-content{
+  background:#ffffff !important;
+  color:#111827 !important;
+}
+
+/* =========================================================
+   DARK MODE
+========================================================= */
+
+.bg-dark{
+  background:#0f172a !important;
+  color:#f9fafb !important;
+}
+
+.bg-dark .profileCard{
+  background:#111827 !important;
+  border:1px solid #374151 !important;
+  color:#f9fafb !important;
+}
+
+.bg-dark .card-body{
+  background:#111827 !important;
+  color:#f9fafb !important;
+}
+
+.bg-dark .profileTitle,
+.bg-dark .employeeName,
+.bg-dark td,
+.bg-dark h1,
+.bg-dark h2,
+.bg-dark h3,
+.bg-dark h4,
+.bg-dark h5,
+.bg-dark h6,
+.bg-dark span,
+.bg-dark div,
+.bg-dark p{
+  color:#f9fafb !important;
+}
+
+.bg-dark .employeeId,
+.bg-dark .profileSubTitle{
+  color:#cbd5e1 !important;
+}
+
+/* TABLE HEADER */
+
+.bg-dark .profileTable thead{
+  background:linear-gradient(
+    135deg,
+    #1e3a8a,
+    #2563eb
+  ) !important;
+}
+
+.bg-dark .profileTable thead tr{
+  background:transparent !important;
+}
+
+.bg-dark .profileTable thead th{
+  background:transparent !important;
+  color:#ffffff !important;
+  border:none !important;
+  font-weight:700;
+}
+
+/* TABLE BODY */
+
+.bg-dark .profileTable tbody tr{
+  background:#111827 !important;
+}
+
+.bg-dark .profileTable tbody td{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border-color:#374151 !important;
+}
+
+.bg-dark .profileTable tbody tr:hover td{
+  background:#1f2937 !important;
+}
+
+.bg-dark .modal-content{
+  background:#111827 !important;
+  color:#f9fafb !important;
+}
+
+.bg-dark .btn-close{
+  filter:invert(1);
+}
+
+/* =========================================================
+   CARD
+========================================================= */
 
 .profileCard{
+  border-radius:22px;
   overflow:hidden;
-  border-radius:16px;
+  transition:0.3s ease;
 }
+
+.profileCard:hover{
+  transform:translateY(-2px);
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.profileHeader{
+  padding-bottom:18px;
+  border-bottom:1px solid rgba(148,163,184,0.2);
+}
+
+.profileAvatar{
+  width:65px;
+  height:65px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#0d6efd,#2563eb);
+  color:#ffffff !important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:26px;
+  font-weight:800;
+  flex-shrink:0;
+}
+
+/* =========================================================
+   TABLE
+========================================================= */
 
 .profileTableWrapper{
   width:100%;
   overflow-x:auto;
-  overflow-y:hidden;
-  -webkit-overflow-scrolling:touch;
 }
 
 .profileTable{
   width:100%;
   min-width:1200px;
-  margin-bottom:0;
 }
 
 .profileTable th{
   white-space:nowrap;
   font-size:14px;
-  padding:14px 12px;
-  vertical-align:middle;
+  padding:15px 12px;
 }
 
 .profileTable td{
-  vertical-align:middle;
   padding:14px 12px;
-  min-width:110px;
-  word-break:break-word;
+  vertical-align:middle;
 }
 
-/* BUTTONS */
+/* =========================================================
+   EMPLOYEE
+========================================================= */
 
-.profileTable .btn{
-  white-space:nowrap;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  flex-wrap:nowrap;
-}
-
-.profileTable .btn-success{
-  min-width:110px;
-}
-
-/* AVATARS */
-
-.profileAvatar{
-  width:60px;
-  height:60px;
-  border-radius:50%;
-  background:#0d6efd;
-  color:white;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:24px;
-  font-weight:bold;
-  flex-shrink:0;
+.employeeBox{
+  min-width:180px;
 }
 
 .employeeAvatar{
   width:42px;
   height:42px;
   border-radius:50%;
-  background:#0d6efd;
-  color:white;
+  background:linear-gradient(135deg,#0d6efd,#2563eb);
+  color:#ffffff !important;
   display:flex;
   align-items:center;
   justify-content:center;
-  font-weight:bold;
-  flex-shrink:0;
+  font-weight:700;
 }
 
 .largeAvatar{
   width:70px;
   height:70px;
   border-radius:50%;
-  background:#0d6efd;
-  color:white;
+  background:linear-gradient(135deg,#0d6efd,#2563eb);
+  color:#ffffff !important;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -548,104 +711,45 @@ function MyProfile() {
   font-weight:bold;
 }
 
-/* FILE IMAGE */
+/* =========================================================
+   FILE IMAGE
+========================================================= */
 
 .fileImage{
   width:70px;
   height:70px;
   object-fit:cover;
   cursor:pointer;
-  border-radius:8px;
+  border-radius:10px;
+  transition:0.3s ease;
 }
 
-/* EMPLOYEE BOX */
-
-.employeeBox{
-  min-width:180px;
+.fileImage:hover{
+  transform:scale(1.05);
 }
 
-/* CELL */
+/* =========================================================
+   BUTTONS
+========================================================= */
 
-.minCell{
-  min-width:130px;
+.profileTable .btn,
+.downloadBtn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  font-weight:600;
+  transition:0.3s ease;
 }
 
-/* ========================= */
-/* LAPTOP + IPAD PRO */
-/* ========================= */
-
-@media (max-width:1366px){
-
-  .profileTable{
-    min-width:1150px;
-  }
-
-  .profileTable th,
-  .profileTable td{
-    padding:12px 10px;
-    font-size:13px;
-  }
-
-  .fileImage{
-    width:60px;
-    height:60px;
-  }
-
-  .profileTable .btn{
-    font-size:12px;
-    padding:6px 10px;
-  }
-
+.profileTable .btn:hover,
+.downloadBtn:hover{
+  transform:translateY(-2px);
 }
 
-/* ========================= */
-/* TABLET */
-/* ========================= */
-
-@media(max-width:991px){
-
-  .profileTable{
-    min-width:1000px;
-  }
-
-  .profileCard .card-body{
-    padding:16px;
-  }
-
-  .profileAvatar{
-    width:52px;
-    height:52px;
-    font-size:20px;
-  }
-
-  .largeAvatar{
-    width:60px;
-    height:60px;
-    font-size:24px;
-  }
-
-  .profileTable th,
-  .profileTable td{
-    padding:10px 8px;
-    font-size:12px;
-  }
-
-  .fileImage{
-    width:55px;
-    height:55px;
-  }
-
-  .profileTable .btn{
-    font-size:11px;
-    padding:5px 8px;
-    gap:4px;
-  }
-
-}
-
-/* ========================= */
-/* MOBILE */
-/* ========================= */
+/* =========================================================
+   RESPONSIVE
+========================================================= */
 
 @media(max-width:768px){
 
@@ -653,85 +757,18 @@ function MyProfile() {
     min-width:900px;
   }
 
-  .profileAvatar{
-    width:48px;
-    height:48px;
-    font-size:18px;
-  }
-
-  .employeeAvatar{
-    width:38px;
-    height:38px;
-    font-size:14px;
-  }
-
-  .largeAvatar{
-    width:55px;
-    height:55px;
-    font-size:22px;
-  }
-
   .profileTable th,
   .profileTable td{
-    padding:8px;
-    font-size:11px;
+    font-size:12px;
+    padding:10px 8px;
   }
 
   .fileImage{
     width:50px;
     height:50px;
   }
-
-  .profileTable .btn{
-    font-size:10px;
-    padding:4px 7px;
-  }
-
 }
-
-/* ========================= */
-/* EXTRA SMALL */
-/* ========================= */
-
-@media(max-width:576px){
-
-  .profileTable{
-    min-width:850px;
-  }
-
-  .profileCard .card-body{
-    padding:12px;
-  }
-
-  .profileAvatar{
-    width:44px;
-    height:44px;
-    font-size:16px;
-  }
-
-}
-
-/* MODAL */
-
-.modal-content{
-  border-radius:16px;
-}
-
-.modal-body .card{
-  border-radius:14px;
-}
-
-/* IMPORTANT */
-
-body{
-  overflow-x:hidden;
-}
-
-.container-fluid{
-  overflow-x:hidden;
-}
-
-`}</style>
+      `}</style>
     </>
   );
 }

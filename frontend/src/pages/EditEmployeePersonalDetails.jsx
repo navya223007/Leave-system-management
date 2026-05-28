@@ -507,23 +507,191 @@ function EditEmployeePersonalDetails() {
 
       <style>{`
 
+/* =======================================================
+   LIGHT MODE
+======================================================= */
+
+.bg-light .page{
+  background:
+  linear-gradient(135deg,#eef4ff,#f8fbff,#edf2ff);
+}
+
+.bg-light .cardBox{
+  background:rgba(255,255,255,0.95);
+  border:1px solid #e5e7eb;
+  box-shadow:
+  0 10px 30px rgba(0,0,0,0.08);
+}
+
+.bg-light .header h3{
+  color:#111827;
+}
+
+.bg-light .header p{
+  color:#64748b;
+}
+
+.bg-light .formRow{
+  background:#ffffff;
+  border:1px solid #e2e8f0;
+}
+
+.bg-light .formRow:hover{
+  border-color:#0d6efd;
+  box-shadow:0 6px 18px rgba(13,110,253,0.08);
+}
+
+.bg-light .label{
+  color:#1e293b;
+}
+
+.bg-light .icon{
+  background:#eef4ff;
+}
+
+.bg-light .inputBox{
+  background:#ffffff !important;
+  color:#111827 !important;
+  border:1px solid #dbe4f0 !important;
+}
+
+.bg-light .inputBox::placeholder{
+  color:#94a3b8 !important;
+}
+
+.bg-light .inputBox:focus{
+  border-color:#0d6efd !important;
+  box-shadow:
+  0 0 0 4px rgba(13,110,253,0.12) !important;
+}
+
+.bg-light .filePreviewName{
+  background:#f1f5f9;
+  color:#111827;
+}
+
+.bg-light .text-muted{
+  color:#64748b !important;
+}
+
+/* =======================================================
+   DARK MODE
+======================================================= */
+
+.bg-dark .page{
+  background:
+  linear-gradient(135deg,#0f172a,#111827,#1e293b);
+}
+
+.bg-dark .cardBox{
+  background:rgba(17,24,39,0.96);
+  border:1px solid #334155;
+  box-shadow:
+  0 10px 30px rgba(0,0,0,0.45);
+}
+
+.bg-dark .header h3{
+  color:#f8fafc !important;
+}
+
+.bg-dark .header p{
+  color:#cbd5e1 !important;
+}
+
+.bg-dark .formRow{
+  background:#1e293b;
+  border:1px solid #334155;
+}
+
+.bg-dark .formRow:hover{
+  border-color:#3b82f6;
+  box-shadow:
+  0 8px 20px rgba(59,130,246,0.12);
+}
+
+.bg-dark .label{
+  color:#f1f5f9 !important;
+}
+
+.bg-dark .icon{
+  background:#334155;
+}
+
+.bg-dark .inputBox{
+  background:#0f172a !important;
+  color:#f8fafc !important;
+  border:1px solid #475569 !important;
+}
+
+.bg-dark .inputBox::placeholder{
+  color:#94a3b8 !important;
+}
+
+.bg-dark .inputBox:focus{
+  border-color:#3b82f6 !important;
+  box-shadow:
+  0 0 0 4px rgba(59,130,246,0.16) !important;
+}
+
+
+
+.bg-dark .filePreviewName{
+  background:#0f172a;
+  color:#f8fafc;
+  border:1px solid #334155;
+}
+
+.bg-dark .text-muted{
+  color:#cbd5e1 !important;
+}
+
+.bg-dark .errorBox{
+  background:#3b0d16;
+  color:#fecaca;
+  padding:8px 12px;
+  border-radius:10px;
+}
+
+.bg-dark .previewImage{
+  border:2px solid #475569;
+}
+
+.bg-dark .backBtn{
+  background:#374151 !important;
+  border:none !important;
+  color:#fff !important;
+}
+
+.bg-dark .saveBtn{
+  background:
+  linear-gradient(135deg,#16a34a,#2563eb) !important;
+  border:none !important;
+  color:#fff !important;
+}
+
+/* =======================================================
+   PAGE
+======================================================= */
+
 .page{
   min-height:100vh;
-  background:#f4f7fb;
   padding:25px;
+  transition:0.3s ease;
 }
 
-/* ================= CARD ================= */
+/* =======================================================
+   CARD
+======================================================= */
 
 .cardBox{
-  background:#fff;
   border-radius:24px;
   padding:30px;
-  box-shadow:0 10px 30px rgba(0,0,0,0.06);
-  border:1px solid #edf1f7;
+  transition:0.3s ease;
 }
 
-/* ================= HEADER ================= */
+/* =======================================================
+   HEADER
+======================================================= */
 
 .header{
   display:flex;
@@ -537,59 +705,58 @@ function EditEmployeePersonalDetails() {
   width:65px;
   height:65px;
   border-radius:18px;
-  background:linear-gradient(135deg,#198754,#0d6efd);
+  background:
+  linear-gradient(135deg,#198754,#0d6efd);
   color:#fff;
   display:flex;
   align-items:center;
   justify-content:center;
   font-size:28px;
+  box-shadow:
+  0 8px 20px rgba(13,110,253,0.25);
 }
 
 .header h3{
   margin:0;
   font-size:28px;
-  font-weight:700;
-  color:#1d3557;
+  font-weight:800;
 }
 
 .header p{
   margin:0;
-  color:#6c757d;
   font-size:14px;
 }
 
-/* ================= FORM ================= */
+/* =======================================================
+   FORM
+======================================================= */
 
 .formRow{
   display:flex;
   align-items:flex-start;
   gap:18px;
   padding:18px;
-  background:#fafcff;
-  border:1px solid #edf2f7;
   border-radius:18px;
-  transition:0.3s;
+  transition:0.3s ease;
+  height:100%;
 }
 
-.formRow:hover{
-  border-color:#cfe2ff;
-}
-
-/* ================= LEFT ================= */
+/* =======================================================
+   LEFT
+======================================================= */
 
 .leftSide{
   min-width:210px;
   display:flex;
   align-items:center;
   gap:12px;
-  padding-top:10px;
+  padding-top:8px;
 }
 
 .icon{
   width:42px;
   height:42px;
   border-radius:12px;
-  background:#eef4ff;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -599,11 +766,12 @@ function EditEmployeePersonalDetails() {
 
 .label{
   font-size:15px;
-  font-weight:600;
-  color:#2d3748;
+  font-weight:700;
 }
 
-/* ================= INPUT ================= */
+/* =======================================================
+   INPUT
+======================================================= */
 
 .inputArea{
   flex:1;
@@ -612,65 +780,127 @@ function EditEmployeePersonalDetails() {
 
 .inputBox{
   width:100%;
-  min-height:52px;
+  min-height:54px;
   border-radius:14px !important;
-  border:1px solid #dbe4f0 !important;
   font-size:15px !important;
   padding:12px 16px !important;
   box-shadow:none !important;
+  transition:0.25s ease !important;
 }
-
-.inputBox:focus{
-  border-color:#0d6efd !important;
-  box-shadow:0 0 0 3px rgba(13,110,253,0.12) !important;
-}
-
-.inputBox::placeholder{
-  color:#9aa5b1;
-  font-size:14px;
-}
-
-/* ================= FILE ================= */
-
-input[type="file"]{
-  overflow:hidden;
-  padding:8px !important;
-}
-
-input[type="file"]::file-selector-button{
-  border:none;
-  background:#0d6efd;
-  color:#fff;
-  padding:10px 16px;
-  border-radius:10px;
-  margin-right:10px;
-  cursor:pointer;
-  font-size:14px;
-}
-
-.previewImage{
-  width:70px;
-  height:70px;
-  object-fit:cover;
-  border-radius:12px;
-  border:2px solid #dee2e6;
-  margin-top:10px;
-}
-
-/* ================= ERROR ================= */
 
 .inputError{
   border:1px solid #dc3545 !important;
 }
 
 .errorBox{
-  margin-top:6px;
-  color:#dc3545;
+  margin-top:7px;
   font-size:13px;
-  font-weight:500;
+  font-weight:600;
 }
 
-/* ================= BUTTON ================= */
+/* =======================================================
+   FILE
+======================================================= */
+/* =======================================================
+   FILE
+======================================================= */
+
+input[type="file"]{
+  width:100%;
+  overflow:hidden;
+  padding:6px !important;
+  cursor:pointer;
+  border-radius:14px !important;
+}
+
+/* LIGHT MODE FILE INPUT */
+
+.bg-light input[type="file"]{
+  background:#ffffff !important;
+  color:#111827 !important;
+  border:1px solid #dbe4f0 !important;
+}
+
+.bg-light input[type="file"]::file-selector-button{
+  background:linear-gradient(135deg,#0d6efd,#2563eb);
+  color:#fff;
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  margin-right:12px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:600;
+  transition:0.3s ease;
+}
+
+.bg-light input[type="file"]::file-selector-button:hover{
+  opacity:0.9;
+}
+
+/* DARK MODE FILE INPUT */
+
+.bg-dark input[type="file"]{
+  background:#0f172a !important;
+  color:#f8fafc !important;
+  border:1px solid #475569 !important;
+}
+
+.bg-dark input[type="file"]::file-selector-button{
+  background:linear-gradient(135deg,#2563eb,#3b82f6);
+  color:#ffffff;
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  margin-right:12px;
+  cursor:pointer;
+  font-size:14px;
+  font-weight:600;
+  transition:0.3s ease;
+}
+
+.bg-dark input[type="file"]::file-selector-button:hover{
+  opacity:0.9;
+}
+
+/* PREVIEW */
+
+.previewImage{
+  width:75px;
+  height:75px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-top:10px;
+}
+
+.filePreviewName{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:600;
+  word-break:break-word;
+}
+.previewImage{
+  width:75px;
+  height:75px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-top:10px;
+}
+
+.filePreviewName{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:600;
+  word-break:break-word;
+}
+
+/* =======================================================
+   BUTTONS
+======================================================= */
 
 .buttonArea{
   display:flex;
@@ -683,23 +913,30 @@ input[type="file"]::file-selector-button{
 
 .backBtn,
 .saveBtn{
-  min-width:140px;
+  min-width:150px;
   height:50px;
   border-radius:14px !important;
-  font-weight:600 !important;
-}
-  .filePreviewName{
-  margin-top:10px;
-  padding:10px;
-  background:#f1f3f5;
-  border-radius:10px;
-  font-size:14px;
-  word-break:break-word;
+  font-weight:700 !important;
+  transition:0.25s ease;
 }
 
-/* ================= MEDIA QUERY ================= */
+.saveBtn{
+  background:
+  linear-gradient(135deg,#198754,#0d6efd);
+  border:none !important;
+}
 
-/* Laptop */
+.saveBtn:hover{
+  transform:translateY(-2px);
+}
+
+.backBtn:hover{
+  transform:translateY(-2px);
+}
+
+/* =======================================================
+   RESPONSIVE
+======================================================= */
 
 @media(max-width:1200px){
 
@@ -708,8 +945,6 @@ input[type="file"]::file-selector-button{
   }
 
 }
-
-/* Tablet */
 
 @media(max-width:992px){
 
@@ -732,8 +967,6 @@ input[type="file"]::file-selector-button{
   }
 
 }
-
-/* Mobile */
 
 @media(max-width:576px){
 
@@ -793,8 +1026,6 @@ input[type="file"]::file-selector-button{
 
 }
 
-/* Extra Small */
-
 @media(max-width:400px){
 
   .header{
@@ -814,7 +1045,7 @@ input[type="file"]::file-selector-button{
 
 }
 
-      `}</style>
+`}</style>
     </div>
   );
 }

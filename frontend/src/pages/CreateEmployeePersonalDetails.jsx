@@ -36,7 +36,7 @@ const Field = memo(
           <span className="label">{label}</span>
         </div>
 
-        <div style={{ flex: 1, width: "100%" }}>
+        <div className="inputWrapper">
           <input
             type={type}
             className={`form-control form-control-lg inputBox ${
@@ -72,7 +72,7 @@ const FileField = memo(
           <span className="label">{label}</span>
         </div>
 
-        <div style={{ flex: 1 }}>
+        <div className="inputWrapper">
           <input
             type="file"
             className="form-control form-control-lg inputBox"
@@ -86,11 +86,7 @@ const FileField = memo(
             <img
               src={filePreview[name]}
               alt="preview"
-              style={{
-                width: "60px",
-                marginTop: "5px",
-                borderRadius: "6px",
-              }}
+              className="previewImage"
             />
           )}
         </div>
@@ -101,6 +97,7 @@ const FileField = memo(
 
 function CreateEmployeePersonalDetails() {
   const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     emp_name: "",
     emp_id: "",
@@ -111,6 +108,20 @@ function CreateEmployeePersonalDetails() {
     bank_account_number: "",
     ifsc_code: "",
   });
+
+  const [files, setFiles] = useState({
+    aadhaar_file: null,
+    pan_file: null,
+    bank_file: null,
+  });
+
+  const [filePreview, setFilePreview] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
+
+  /* ======================================================
+     FETCH EMPLOYEE
+  ====================================================== */
 
   const fetchEmployeeData = async (empId) => {
     try {
@@ -127,32 +138,19 @@ function CreateEmployeePersonalDetails() {
       }));
 
       setErrors((prev) => {
-        const updatedErrors = { ...prev };
-
-        delete updatedErrors.emp_name;
-
-        return updatedErrors;
+        const updated = { ...prev };
+        delete updated.emp_name;
+        return updated;
       });
     } catch (err) {
       console.log(err);
 
-      // CLEAR NAME IF EMPLOYEE NOT FOUND
       setFormData((prev) => ({
         ...prev,
         emp_name: "",
       }));
     }
   };
-
-  const [files, setFiles] = useState({
-    aadhaar_file: null,
-    pan_file: null,
-    bank_file: null,
-  });
-
-  const [filePreview, setFilePreview] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
 
   /* ======================================================
      HANDLE CHANGE
@@ -163,13 +161,9 @@ function CreateEmployeePersonalDetails() {
 
     let updatedValue = value;
 
-    /* EMPLOYEE ID */
-
     if (name === "emp_id") {
       updatedValue = value.toUpperCase();
     }
-
-    /* DATE FORMAT */
 
     if (name === "date_of_birth" || name === "date_of_joining") {
       updatedValue = value.replace(/\D/g, "").slice(0, 8);
@@ -186,25 +180,17 @@ function CreateEmployeePersonalDetails() {
       }
     }
 
-    /* PAN */
-
     if (name === "pan_number") {
       updatedValue = value.toUpperCase().slice(0, 10);
     }
-
-    /* AADHAAR */
 
     if (name === "aadhaar_number") {
       updatedValue = value.replace(/\D/g, "").slice(0, 12);
     }
 
-    /* BANK */
-
     if (name === "bank_account_number") {
       updatedValue = value.replace(/\D/g, "").slice(0, 18);
     }
-
-    /* IFSC */
 
     if (name === "ifsc_code") {
       updatedValue = value
@@ -213,8 +199,6 @@ function CreateEmployeePersonalDetails() {
         .slice(0, 11);
     }
 
-    /* SET FORM DATA */
-
     setFormData((prev) => ({
       ...prev,
       [name]: updatedValue,
@@ -222,19 +206,15 @@ function CreateEmployeePersonalDetails() {
 
     let newErrors = { ...errors };
 
-    /* EMPLOYEE NAME */
+    const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
 
     if (name === "emp_name") {
       if (!updatedValue.trim()) {
         newErrors.emp_name = "Employee Name is required";
-      } else if (updatedValue.trim().length < 3) {
-        newErrors.emp_name = "Employee name must contain minimum 3 letters";
       } else {
         delete newErrors.emp_name;
       }
     }
-
-    /* EMPLOYEE ID */
 
     if (name === "emp_id") {
       if (!updatedValue.trim()) {
@@ -242,23 +222,14 @@ function CreateEmployeePersonalDetails() {
       } else {
         delete newErrors.emp_id;
 
-        // FETCH ONLY WHEN FULL ID ENTERED
-        // EXAMPLE: SES-TE001
-
         if (updatedValue.length >= 9) {
           fetchEmployeeData(updatedValue);
         }
       }
     }
 
-    /* DATE VALIDATION */
-
-    const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
-
     if (name === "date_of_birth") {
-      if (!updatedValue.trim()) {
-        newErrors.date_of_birth = "Date Of Birth is required";
-      } else if (!dateRegex.test(updatedValue)) {
+      if (!dateRegex.test(updatedValue)) {
         newErrors.date_of_birth = "Date format should be DD/MM/YYYY";
       } else {
         delete newErrors.date_of_birth;
@@ -266,16 +237,12 @@ function CreateEmployeePersonalDetails() {
     }
 
     if (name === "date_of_joining") {
-      if (!updatedValue.trim()) {
-        newErrors.date_of_joining = "Date Of Joining is required";
-      } else if (!dateRegex.test(updatedValue)) {
+      if (!dateRegex.test(updatedValue)) {
         newErrors.date_of_joining = "Date format should be DD/MM/YYYY";
       } else {
         delete newErrors.date_of_joining;
       }
     }
-
-    /* AADHAAR */
 
     if (name === "aadhaar_number") {
       if (updatedValue && updatedValue.length !== 12) {
@@ -284,8 +251,6 @@ function CreateEmployeePersonalDetails() {
         delete newErrors.aadhaar_number;
       }
     }
-
-    /* PAN */
 
     if (name === "pan_number") {
       const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
@@ -297,8 +262,6 @@ function CreateEmployeePersonalDetails() {
       }
     }
 
-    /* BANK */
-
     if (name === "bank_account_number") {
       if (updatedValue && updatedValue.length < 9) {
         newErrors.bank_account_number = "Bank account number is too short";
@@ -306,8 +269,6 @@ function CreateEmployeePersonalDetails() {
         delete newErrors.bank_account_number;
       }
     }
-
-    /* IFSC */
 
     if (name === "ifsc_code") {
       const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
@@ -349,11 +310,6 @@ function CreateEmployeePersonalDetails() {
       };
 
       reader.readAsDataURL(file);
-    } else {
-      setFilePreview((prev) => ({
-        ...prev,
-        [name]: null,
-      }));
     }
   };
 
@@ -361,20 +317,10 @@ function CreateEmployeePersonalDetails() {
      SUBMIT
   ====================================================== */
 
-  /* ======================================================
-   REQUIRED VALIDATION ONLY
-====================================================== */
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     let newErrors = {};
-
-    const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/;
-
-    /* ======================================================
-     ONLY REQUIRED FIRST TIME
-  ====================================================== */
 
     if (!formData.emp_name.trim()) {
       newErrors.emp_name = "Employee Name is required";
@@ -392,74 +338,9 @@ function CreateEmployeePersonalDetails() {
       newErrors.date_of_joining = "Date Of Joining is required";
     }
 
-    /* ======================================================
-     DATE FORMAT VALIDATION
-  ====================================================== */
-
-    if (formData.date_of_birth && !dateRegex.test(formData.date_of_birth)) {
-      newErrors.date_of_birth = "Date format should be DD/MM/YYYY";
-    }
-
-    if (formData.date_of_joining && !dateRegex.test(formData.date_of_joining)) {
-      newErrors.date_of_joining = "Date format should be DD/MM/YYYY";
-    }
-
-    /* ======================================================
-     AADHAAR VALIDATION
-     ONLY IF USER TYPES
-  ====================================================== */
-
-    if (formData.aadhaar_number && formData.aadhaar_number.length !== 12) {
-      newErrors.aadhaar_number = "Aadhaar number must be exactly 12 digits";
-    }
-
-    /* ======================================================
-     PAN VALIDATION
-     ONLY IF USER TYPES
-  ====================================================== */
-
-    if (formData.pan_number) {
-      const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
-
-      if (!panRegex.test(formData.pan_number)) {
-        newErrors.pan_number = "PAN format should be like ABCDE1234F";
-      }
-    }
-
-    /* ======================================================
-     BANK VALIDATION
-     ONLY IF USER TYPES
-  ====================================================== */
-
-    if (
-      formData.bank_account_number &&
-      formData.bank_account_number.length < 9
-    ) {
-      newErrors.bank_account_number = "Bank account number is too short";
-    }
-
-    /* ======================================================
-     IFSC VALIDATION
-     ONLY IF USER TYPES
-  ====================================================== */
-
-    if (formData.ifsc_code) {
-      const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-
-      if (!ifscRegex.test(formData.ifsc_code)) {
-        newErrors.ifsc_code = "IFSC format should be like SBIN0001234";
-      }
-    }
-
-    /* ======================================================
-     STOP IF ERRORS
-  ====================================================== */
-
     setErrors(newErrors);
 
-    if (Object.keys(newErrors).length > 0) {
-      return;
-    }
+    if (Object.keys(newErrors).length > 0) return;
 
     try {
       setLoading(true);
@@ -495,324 +376,556 @@ function CreateEmployeePersonalDetails() {
   };
 
   return (
-    <div className="page">
-      <div className="cardBox">
-        <div className="header">
-          <div className="iconBox">
-            <FaUserTie />
-          </div>
+    <>
+      <div className="pageWrapper">
+        <div className="container-fluid">
+          <div className="mainCard">
+            {/* HEADER */}
 
-          <div>
-            <h3>Create Employee Personal Details</h3>
+            <div className="headerSection">
+              <div className="headerLeft">
+                <div className="headerIcon">
+                  <FaUserTie />
+                </div>
 
-            <p>Aadhaar, PAN, Bank & Personal Info</p>
+                <div>
+                  <h2 className="mainTitle">
+                    Create Employee Personal Details
+                  </h2>
+
+                  <p className="subTitle">
+                    Aadhaar, PAN, Bank & Personal Information
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* FORM */}
+
+            <form onSubmit={handleSubmit}>
+              <div className="row g-4">
+                <Field
+                  label="Employee Name"
+                  icon={<FaUserTie />}
+                  name="emp_name"
+                  color="#2563eb"
+                  value={formData.emp_name}
+                  onChange={handleChange}
+                  error={errors.emp_name}
+                  placeholder="Enter employee name"
+                />
+
+                <Field
+                  label="Employee ID"
+                  icon={<FaIdCard />}
+                  name="emp_id"
+                  color="#7c3aed"
+                  value={formData.emp_id}
+                  onChange={handleChange}
+                  error={errors.emp_id}
+                  placeholder="EMP001"
+                />
+
+                <Field
+                  label="Date Of Birth"
+                  icon={<FaCalendarAlt />}
+                  name="date_of_birth"
+                  color="#0ea5e9"
+                  value={formData.date_of_birth}
+                  onChange={handleChange}
+                  error={errors.date_of_birth}
+                  placeholder="dd/mm/yyyy"
+                />
+
+                <Field
+                  label="Date Of Joining"
+                  icon={<FaCalendarAlt />}
+                  name="date_of_joining"
+                  color="#8b5cf6"
+                  value={formData.date_of_joining}
+                  onChange={handleChange}
+                  error={errors.date_of_joining}
+                  placeholder="dd/mm/yyyy"
+                />
+
+                <Field
+                  label="Aadhaar Number"
+                  icon={<FaIdCard />}
+                  name="aadhaar_number"
+                  color="#16a34a"
+                  value={formData.aadhaar_number}
+                  onChange={handleChange}
+                  error={errors.aadhaar_number}
+                  placeholder="123412341234"
+                />
+
+                <FileField
+                  label="Aadhaar File"
+                  name="aadhaar_file"
+                  handleFileChange={handleFileChange}
+                  filePreview={filePreview}
+                  errors={errors}
+                />
+
+                <Field
+                  label="PAN Number"
+                  icon={<FaIdCard />}
+                  name="pan_number"
+                  color="#dc2626"
+                  value={formData.pan_number}
+                  onChange={handleChange}
+                  error={errors.pan_number}
+                  placeholder="ABCDE1234F"
+                />
+
+                <FileField
+                  label="PAN File"
+                  name="pan_file"
+                  handleFileChange={handleFileChange}
+                  filePreview={filePreview}
+                  errors={errors}
+                />
+
+                <Field
+                  label="Bank Account Number"
+                  icon={<FaUniversity />}
+                  name="bank_account_number"
+                  color="#f59e0b"
+                  value={formData.bank_account_number}
+                  onChange={handleChange}
+                  error={errors.bank_account_number}
+                  placeholder="123456789012"
+                />
+
+                <FileField
+                  label="Bank File"
+                  name="bank_file"
+                  handleFileChange={handleFileChange}
+                  filePreview={filePreview}
+                  errors={errors}
+                />
+
+                <Field
+                  label="IFSC Code"
+                  icon={<FaIdCard />}
+                  name="ifsc_code"
+                  color="#2563eb"
+                  value={formData.ifsc_code}
+                  onChange={handleChange}
+                  error={errors.ifsc_code}
+                  placeholder="SBIN0001234"
+                />
+              </div>
+
+              {/* BUTTONS */}
+
+              <div className="buttonSection">
+                <button
+                  type="button"
+                  className="btn backBtn"
+                  onClick={() => window.history.back()}
+                >
+                  ← Back
+                </button>
+
+                <button
+                  type="submit"
+                  className="btn saveBtn"
+                  disabled={loading}
+                >
+                  <FaSave className="me-2" />
+
+                  {loading ? "Saving..." : "Save Details"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="row g-4">
-            <Field
-              label="Employee Name"
-              icon={<FaUserTie />}
-              name="emp_name"
-              color="#0d6efd"
-              value={formData.emp_name}
-              onChange={handleChange}
-              error={errors.emp_name}
-              placeholder="Enter employee name"
-            />
-
-            <Field
-              label="Employee ID"
-              icon={<FaIdCard />}
-              name="emp_id"
-              color="#0d6efd"
-              value={formData.emp_id}
-              onChange={handleChange}
-              error={errors.emp_id}
-              placeholder="EMP001"
-            />
-
-            <Field
-              label="Date Of Birth"
-              icon={<FaCalendarAlt />}
-              name="date_of_birth"
-              type="text"
-              color="#17a2b8"
-              value={formData.date_of_birth}
-              onChange={handleChange}
-              error={errors.date_of_birth}
-              placeholder="dd/mm/yyyy"
-            />
-
-            <Field
-              label="Date Of Joining"
-              icon={<FaCalendarAlt />}
-              name="date_of_joining"
-              type="text"
-              color="#6610f2"
-              value={formData.date_of_joining}
-              onChange={handleChange}
-              error={errors.date_of_joining}
-              placeholder="dd/mm/yyyy"
-            />
-
-            <Field
-              label="Aadhaar Number"
-              icon={<FaIdCard />}
-              name="aadhaar_number"
-              color="#28a745"
-              value={formData.aadhaar_number}
-              onChange={handleChange}
-              error={errors.aadhaar_number}
-              placeholder="123412341234"
-            />
-
-            <FileField
-              label="Aadhaar File"
-              name="aadhaar_file"
-              handleFileChange={handleFileChange}
-              filePreview={filePreview}
-              errors={errors}
-            />
-
-            <Field
-              label="PAN Number"
-              icon={<FaIdCard />}
-              name="pan_number"
-              color="#dc3545"
-              value={formData.pan_number}
-              onChange={handleChange}
-              error={errors.pan_number}
-              placeholder="ABCDE1234F"
-            />
-
-            <FileField
-              label="PAN File"
-              name="pan_file"
-              handleFileChange={handleFileChange}
-              filePreview={filePreview}
-              errors={errors}
-            />
-
-            <Field
-              label="Bank Account"
-              icon={<FaUniversity />}
-              name="bank_account_number"
-              color="#ffc107"
-              value={formData.bank_account_number}
-              onChange={handleChange}
-              error={errors.bank_account_number}
-              placeholder="123456789012"
-            />
-
-            <FileField
-              label="Bank File"
-              name="bank_file"
-              handleFileChange={handleFileChange}
-              filePreview={filePreview}
-              errors={errors}
-            />
-
-            <Field
-              label="IFSC Code"
-              icon={<FaIdCard />}
-              name="ifsc_code"
-              color="#0d6efd"
-              value={formData.ifsc_code}
-              onChange={handleChange}
-              error={errors.ifsc_code}
-              placeholder="SBIN0001234"
-            />
-          </div>
-
-          <div className="col-12 mt-4 d-flex justify-content-between">
-            <button
-              type="button"
-              className="btn btn-outline-dark px-4 rounded-pill"
-              onClick={() => window.history.back()}
-            >
-              ← Back
-            </button>
-
-            <button
-              type="submit"
-              className="btn btn-primary px-5 rounded-pill"
-              disabled={loading}
-            >
-              <FaSave className="me-2" />
-
-              {loading ? "Saving..." : "Save Details"}
-            </button>
-          </div>
-        </form>
       </div>
+
+      {/* CSS */}
 
       <style>{`
 
-.page{
-  position:relative;
-  padding:30px;
+/* ======================================================
+   PAGE
+====================================================== */
+
+.pageWrapper{
   min-height:100vh;
-  overflow:hidden;
+  padding:24px;
+
   background:
-  linear-gradient(135deg,#eef4ff,#f5f7fb,#edf2ff);
+  linear-gradient(
+    135deg,
+    #eef4ff 0%,
+    #f8fbff 50%,
+    #ffffff 100%
+  );
 }
 
-.page::before{
-  content:"";
-  position:absolute;
-  width:350px;
-  height:350px;
-  background:rgba(13,110,253,0.12);
-  border-radius:50%;
-  top:-120px;
-  left:-120px;
-  animation:move1 8s infinite alternate ease-in-out;
+/* LIGHT MODE */
+
+.bg-light .pageWrapper{
+  background:
+  linear-gradient(
+    135deg,
+    #eef4ff 0%,
+    #f8fbff 50%,
+    #ffffff 100%
+  );
 }
 
-.page::after{
-  content:"";
-  position:absolute;
-  width:300px;
-  height:300px;
-  background:rgba(102,16,242,0.12);
-  border-radius:50%;
-  bottom:-100px;
-  right:-100px;
-  animation:move2 10s infinite alternate ease-in-out;
+/* DARK MODE */
+
+.bg-dark .pageWrapper{
+  background:
+  linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #111827 50%,
+    #1e293b 100%
+  );
 }
 
-.cardBox{
-  position:relative;
-  z-index:2;
-  background:rgba(255,255,255,0.72);
-  backdrop-filter:blur(14px);
-  padding:30px;
-  border-radius:24px;
+/* ======================================================
+   CARD
+====================================================== */
+
+.mainCard{
+  background:#ffffff;
+  border-radius:28px;
+  padding:32px;
+
   box-shadow:
-  0 10px 25px rgba(0,0,0,0.08),
-  0 0 0 1px rgba(255,255,255,0.4);
+  0 10px 35px rgba(0,0,0,0.08);
+
+  transition:0.3s ease;
 }
 
-.header{
+.bg-dark .mainCard{
+  background:#111827;
+  border:1px solid #334155;
+
+  box-shadow:
+  0 10px 35px rgba(0,0,0,0.35);
+}
+
+/* ======================================================
+   HEADER
+====================================================== */
+
+.headerSection{
+  margin-bottom:32px;
+}
+
+.headerLeft{
   display:flex;
-  gap:15px;
   align-items:center;
-  margin-bottom:25px;
+  gap:18px;
 }
 
-.iconBox{
-  width:58px;
-  height:58px;
+.headerIcon{
+  width:70px;
+  height:70px;
+
+  border-radius:20px;
+
   display:flex;
   align-items:center;
   justify-content:center;
-  background:linear-gradient(135deg,#0d6efd,#6610f2);
-  color:white;
-  border-radius:16px;
-  font-size:24px;
-  box-shadow:0 8px 20px rgba(13,110,253,0.25);
+
+  font-size:28px;
+  color:#fff;
+
+  background:
+  linear-gradient(
+    135deg,
+    #2563eb,
+    #7c3aed
+  );
+
+  box-shadow:
+  0 10px 25px rgba(37,99,235,0.30);
 }
 
-.header h3{
+.mainTitle{
   margin:0;
-  font-weight:700;
+
+  font-size:30px;
+  font-weight:800;
+
+  color:#111827;
 }
 
-.header p{
-  margin:0;
-  color:#6c757d;
+.subTitle{
+  margin-top:6px;
+
+  color:#64748b;
+
+  font-size:14px;
+  font-weight:500;
 }
+
+.bg-dark .mainTitle{
+  color:#f8fafc;
+}
+
+.bg-dark .subTitle{
+  color:#cbd5e1;
+}
+
+/* ======================================================
+   FORM ROW
+====================================================== */
 
 .formRow{
   display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  padding:12px 0;
+  align-items:flex-start;
+  gap:16px;
+
+  background:#f8fbff;
+
+  border:1px solid #e2e8f0;
+
+  border-radius:18px;
+
+  padding:18px;
+
+  height:100%;
 }
+
+.bg-dark .formRow{
+  background:#1e293b;
+  border:1px solid #334155;
+}
+
+/* ======================================================
+   LEFT SIDE
+====================================================== */
 
 .leftSide{
   width:220px;
+
   display:flex;
   align-items:center;
-  gap:10px;
-  font-weight:600;
-  white-space:nowrap;
+  gap:12px;
+
+  flex-shrink:0;
 }
 
 .icon{
   font-size:20px;
 }
 
+.label{
+  font-size:15px;
+  font-weight:700;
+  color:#1e293b;
+}
+
+.bg-dark .label{
+  color:#f1f5f9;
+}
+
 .fileIcon{
-  color:#6c757d;
+  color:#64748b;
+}
+
+/* ======================================================
+   INPUT
+====================================================== */
+
+.inputWrapper{
+  flex:1;
+  width:100%;
 }
 
 .inputBox{
-  flex:1;
   border-radius:14px !important;
-  border:1px solid #dbe4ff !important;
-  background:rgba(255,255,255,0.9) !important;
-  transition:border-color .15s ease,
-  box-shadow .15s ease !important;
+
+  min-height:52px;
+
+  border:1px solid #cbd5e1 !important;
+
+  background:#ffffff !important;
+
+  color:#111827 !important;
+
+  font-size:14px !important;
+  font-weight:600 !important;
+
   box-shadow:none !important;
 }
 
 .inputBox:focus{
-  border-color:#0d6efd !important;
+  border-color:#2563eb !important;
+
   box-shadow:
-  0 0 0 4px rgba(13,110,253,0.12) !important;
+  0 0 0 4px rgba(37,99,235,0.12) !important;
 }
 
+.bg-dark .inputBox{
+  background:#0f172a !important;
+
+  border:1px solid #475569 !important;
+
+  color:#f8fafc !important;
+}
+
+.bg-dark .inputBox::placeholder{
+  color:#94a3b8 !important;
+}
+
+/* ======================================================
+   ERROR
+====================================================== */
+
 .inputError{
-  border:1px solid #dc3545 !important;
-  background:#fff5f5 !important;
+  border:1px solid #dc2626 !important;
 }
 
 .errorBox{
-  margin-top:6px;
-  background:#ffe9ec;
-  color:#dc3545;
-  padding:8px 12px;
-  border-radius:10px;
+  margin-top:8px;
+
+  background:#fee2e2;
+  color:#dc2626;
+
+  padding:10px 12px;
+
+  border-radius:12px;
+
   font-size:13px;
-  font-weight:600;
+  font-weight:700;
 }
 
-.btn-primary{
-  background:linear-gradient(135deg,#0d6efd,#6610f2);
+/* ======================================================
+   IMAGE PREVIEW
+====================================================== */
+
+.previewImage{
+  width:70px;
+  height:70px;
+
+  object-fit:cover;
+
+  margin-top:10px;
+
+  border-radius:12px;
+
+  border:2px solid #dbeafe;
+}
+
+/* ======================================================
+   BUTTONS
+====================================================== */
+
+.buttonSection{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+
+  gap:15px;
+
+  margin-top:35px;
+}
+
+.backBtn{
+  padding:12px 24px;
+
+  border-radius:14px;
+
+  background:#e2e8f0;
+  color:#111827;
+
+  font-weight:700;
+
   border:none;
 }
 
-.btn-outline-dark{
-  border-radius:12px;
+.backBtn:hover{
+  background:#cbd5e1;
 }
 
-@media (max-width:768px){
+.saveBtn{
+  padding:12px 28px;
+
+  border:none;
+
+  border-radius:14px;
+
+  background:
+  linear-gradient(
+    135deg,
+    #2563eb,
+    #7c3aed
+  );
+
+  color:#fff;
+
+  font-weight:700;
+
+  box-shadow:
+  0 10px 25px rgba(37,99,235,0.25);
+}
+
+.saveBtn:hover{
+  transform:translateY(-2px);
+}
+
+/* ======================================================
+   RESPONSIVE
+====================================================== */
+
+@media(max-width:992px){
 
   .formRow{
     flex-direction:column;
-    align-items:flex-start;
   }
 
   .leftSide{
     width:100%;
   }
 
-  .inputBox{
-    width:100%;
+}
+
+@media(max-width:768px){
+
+  .pageWrapper{
+    padding:14px;
   }
 
-  .cardBox{
+  .mainCard{
     padding:20px;
+  }
+
+  .headerLeft{
+    align-items:flex-start;
+  }
+
+  .headerIcon{
+    width:60px;
+    height:60px;
+    font-size:24px;
+  }
+
+  .mainTitle{
+    font-size:22px;
+  }
+
+  .buttonSection{
+    flex-direction:column;
+  }
+
+  .backBtn,
+  .saveBtn{
+    width:100%;
   }
 
 }
 
       `}</style>
-    </div>
+    </>
   );
 }
 

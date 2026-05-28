@@ -11,6 +11,7 @@ function EmployeeDailyStatusReport() {
   const [selectedStatus, setSelectedStatus] = useState("all");
 
   const [currentPage, setCurrentPage] = useState(1);
+
   const rowsPerPage = 6;
 
   const navigate = useNavigate();
@@ -20,7 +21,10 @@ function EmployeeDailyStatusReport() {
 
   const { user } = useAuth();
 
-  // ================= FETCH =================
+  // ======================================================
+  // FETCH
+  // ======================================================
+
   const fetchStatus = async () => {
     try {
       const res = await axios.get(`${API}/api/daily-status/report`, {
@@ -39,20 +43,36 @@ function EmployeeDailyStatusReport() {
   };
 
   useEffect(() => {
-    if (user?.emp_id) fetchStatus();
+    if (user?.emp_id) {
+      fetchStatus();
+    }
   }, [selectedMonth, selectedStatus, user?.emp_id]);
 
-  // ================= PAGINATION =================
+  // ======================================================
+  // PAGINATION
+  // ======================================================
+
   const indexOfLast = currentPage * rowsPerPage;
+
   const indexOfFirst = indexOfLast - rowsPerPage;
+
   const currentRows = statusList.slice(indexOfFirst, indexOfLast);
+
   const totalPages = Math.ceil(statusList.length / rowsPerPage);
+
+  // ======================================================
+  // EDIT
+  // ======================================================
 
   const handleEdit = (item) => {
     navigate("/employee/daily-status", {
       state: { editData: item },
     });
   };
+
+  // ======================================================
+  // STATUS BADGE
+  // ======================================================
 
   const getStatusBadge = (status) => (
     <span
@@ -74,52 +94,42 @@ function EmployeeDailyStatusReport() {
 
   return (
     <div className="container-fluid p-2 p-md-4">
-      {/* HEADER */}
-      <div
-        className="card border-0 shadow-lg rounded-4 overflow-hidden mb-4"
-        style={{ background: "linear-gradient(135deg,#0d6efd,#4f8cff)" }}
-      >
-        <div className="card-body p-4">
+      {/* ======================================================
+          HEADER
+      ====================================================== */}
+
+      <div className="dailyStatusHeader card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
+        <div className="dailyHeaderBody card-body p-4">
           <div className="row align-items-center">
             <div className="col-lg-8 d-flex align-items-center gap-3">
-              <div
-                style={{
-                  width: 75,
-                  height: 75,
-                  borderRadius: "50%",
-                  background: "rgba(255,255,255,0.2)",
-                  color: "#fff",
-                  fontSize: 30,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
+              <div className="headerIcon">
                 <FaClipboardList />
               </div>
 
               <div>
-                <h2 className="fw-bold text-white mb-1">Daily Status Report</h2>
-                <p className="text-light mb-0">
+                <h2 className="headerTitle mb-1">Daily Status Report</h2>
+
+                <p className="headerSubTitle mb-0">
                   View submitted daily work reports and updates
                 </p>
               </div>
             </div>
 
-            <div className="col-lg-4 mt-3 mt-lg-0 text-lg-end text-white">
-              <div
-                className="px-4 py-3 rounded-4"
-                style={{ background: "rgba(255,255,255,0.15)" }}
-              >
-                Total Reports
-                <div className="fw-bold fs-4">{statusList.length}</div>
+            <div className="col-lg-4 mt-3 mt-lg-0 text-lg-end">
+              <div className="reportCountBox">
+                <div className="reportCountLabel">Total Reports</div>
+
+                <div className="reportCountValue">{statusList.length}</div>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* FILTERS */}
+      {/* ======================================================
+          FILTERS
+      ====================================================== */}
+
       <div className="card border-0 shadow rounded-4 mb-4">
         <div className="card-body row g-3">
           <div className="col-md-6 col-lg-4">
@@ -129,9 +139,12 @@ function EmployeeDailyStatusReport() {
               onChange={(e) => setSelectedMonth(e.target.value)}
             >
               <option value="all">All Months</option>
+
               {[...Array(12)].map((_, i) => (
                 <option key={i} value={i + 1}>
-                  {new Date(0, i).toLocaleString("default", { month: "long" })}
+                  {new Date(0, i).toLocaleString("default", {
+                    month: "long",
+                  })}
                 </option>
               ))}
             </select>
@@ -152,14 +165,17 @@ function EmployeeDailyStatusReport() {
         </div>
       </div>
 
-      {/* TABLE WRAPPER (IMPORTANT FIX) */}
-      <div className="card border-0 shadow-lg rounded-4">
+      {/* ======================================================
+          TABLE
+      ====================================================== */}
+
+      <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
         <div className="table-responsive customTableFix">
           <table
             className="table align-middle mb-0"
             style={{ minWidth: "900px" }}
           >
-            <thead style={{ background: "#0d6efd", color: "#fff" }}>
+            <thead>
               <tr className="text-center">
                 <th>Project</th>
                 <th>Assigned By</th>
@@ -192,6 +208,7 @@ function EmployeeDailyStatusReport() {
 
                         <div className="hoverDescriptionCard">
                           <div className="hoverTitle">Full Description</div>
+
                           <div className="hoverContent">{item.subtask}</div>
                         </div>
                       </div>
@@ -199,6 +216,7 @@ function EmployeeDailyStatusReport() {
 
                     <td>
                       <FaCalendarAlt className="me-1" />
+
                       {new Date(item.status_date).toLocaleDateString()}
                     </td>
 
@@ -210,7 +228,8 @@ function EmployeeDailyStatusReport() {
                           className="btn btn-outline-primary btn-sm"
                           onClick={() => handleEdit(item)}
                         >
-                          <FaEdit /> Edit
+                          <FaEdit className="me-1" />
+                          Edit
                         </button>
                       )}
                     </td>
@@ -227,7 +246,10 @@ function EmployeeDailyStatusReport() {
           </table>
         </div>
 
-        {/* ================= PAGINATION ================= */}
+        {/* ======================================================
+            PAGINATION
+        ====================================================== */}
+
         <div className="paginationWrapper">
           <button
             className="pageBtn"
@@ -240,7 +262,9 @@ function EmployeeDailyStatusReport() {
           {[...Array(totalPages)].map((_, i) => (
             <button
               key={i}
-              className={`pageNumber ${currentPage === i + 1 ? "activePage" : ""}`}
+              className={`pageNumber ${
+                currentPage === i + 1 ? "activePage" : ""
+              }`}
               onClick={() => setCurrentPage(i + 1)}
             >
               {i + 1}
@@ -257,180 +281,444 @@ function EmployeeDailyStatusReport() {
         </div>
       </div>
 
-      {/* ================= CSS FIX ONLY ================= */}
+      {/* ======================================================
+          CSS
+      ====================================================== */}
+
       <style>{`
 
-/* ============================= */
-/* TABLE RESPONSIVE FIX */
-/* ============================= */
+/* =====================================================
+   GLOBAL
+===================================================== */
+
+html,
+body{
+  overflow-x:hidden;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+/* =====================================================
+   HEADER FINAL FIX
+===================================================== */
+
+.dailyStatusHeader{
+  background:linear-gradient(135deg,#0d6efd,#4f8cff) !important;
+  border:none !important;
+}
+
+/* VERY IMPORTANT FIX */
+
+.dailyHeaderBody{
+  background:transparent !important;
+}
+
+/* LIGHT MODE FIX */
+
+.bg-light .dailyStatusHeader{
+  background:linear-gradient(135deg,#0d6efd,#4f8cff) !important;
+}
+
+.bg-light .dailyStatusHeader .dailyHeaderBody{
+  background:transparent !important;
+}
+
+/* DARK MODE FIX */
+
+.bg-dark .dailyStatusHeader{
+  background:linear-gradient(135deg,#0d6efd,#4f8cff) !important;
+}
+
+.bg-dark .dailyStatusHeader .dailyHeaderBody{
+  background:transparent !important;
+}
+
+/* ICON */
+
+.headerIcon{
+  width:75px;
+  height:75px;
+
+  border-radius:50%;
+
+  background:rgba(255,255,255,0.18);
+
+  color:#ffffff !important;
+
+  font-size:30px;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  flex-shrink:0;
+}
+
+/* TITLE */
+
+.headerTitle{
+  color:#ffffff !important;
+  font-weight:800 !important;
+}
+
+/* SUB TITLE */
+
+.headerSubTitle{
+  color:rgba(255,255,255,0.92) !important;
+  font-size:15px;
+}
+
+/* RIGHT BOX */
+
+.reportCountBox{
+  background:rgba(255,255,255,0.16) !important;
+
+  padding:16px 24px;
+
+  border-radius:18px;
+
+  display:inline-block;
+
+  backdrop-filter:blur(6px);
+}
+
+/* LABEL */
+
+.reportCountLabel{
+  color:#ffffff !important;
+  font-size:14px;
+}
+
+/* VALUE */
+
+.reportCountValue{
+  color:#ffffff !important;
+
+  font-size:28px;
+  font-weight:800;
+}
+
+/* FORCE HEADER TEXT WHITE */
+
+.dailyStatusHeader *{
+  color:#ffffff !important;
+}
+
+/* =====================================================
+   LIGHT MODE
+===================================================== */
+
+.bg-light .card{
+  background:#ffffff;
+  color:#111827;
+  border:1px solid #e5e7eb;
+}
+
+/* IMPORTANT HEADER OVERRIDE */
+
+.bg-light .dailyStatusHeader{
+  background:linear-gradient(135deg,#0d6efd,#4f8cff) !important;
+}
+
+.bg-light .dailyStatusHeader *{
+  color:#ffffff !important;
+}
+
+.bg-light .table{
+  color:#111827;
+}
+
+.bg-light .table tbody tr{
+  background:#ffffff;
+}
+
+.bg-light .form-select{
+  background:#ffffff;
+  color:#111827;
+  border:1px solid #d1d5db;
+}
+
+.bg-light .hoverDescriptionCard{
+  background:#ffffff;
+  border:1px solid #e5e7eb;
+}
+
+.bg-light .hoverContent{
+  color:#374151;
+}
+
+.bg-light .hoverTitle{
+  color:#0d6efd;
+}
+
+/* =====================================================
+   DARK MODE
+===================================================== */
+
+.bg-dark{
+  background:#0f172a !important;
+  color:#f9fafb !important;
+}
+
+.bg-dark .card{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border:1px solid #374151 !important;
+}
+
+.bg-dark .card-body{
+  background:#111827 !important;
+  color:#f9fafb !important;
+}
+
+/* IMPORTANT HEADER FIX */
+
+.bg-dark .dailyStatusHeader{
+  background:linear-gradient(135deg,#0d6efd,#4f8cff) !important;
+}
+
+.bg-dark .dailyStatusHeader .dailyHeaderBody{
+  background:transparent !important;
+}
+
+.bg-dark .dailyStatusHeader *{
+  color:#ffffff !important;
+}
+
+/* =====================================================
+   TABLE
+===================================================== */
+
+.table td,
+.table th{
+  white-space:nowrap;
+  vertical-align:middle;
+  word-break:break-word;
+}
 
 .customTableFix{
-  overflow-x: auto;
+  overflow-x:auto;
+  width:100%;
 }
 
-/* ============================= */
-/* GLOBAL TEXT SAFETY FIX */
-/* ============================= */
-
-td, th {
-  word-break: break-word;
+thead{
+  background:#0d6efd !important;
 }
 
-* {
-  box-sizing: border-box;
+thead th{
+  color:#ffffff !important;
+  border:none !important;
 }
 
-/* ============================= */
-/* READ MORE WRAPPER */
-/* ============================= */
+.bg-dark .table{
+  color:#f9fafb !important;
+}
+
+.bg-dark .table tbody tr{
+  background:#111827 !important;
+}
+
+.bg-dark .table tbody td{
+  background:#111827 !important;
+  color:#f9fafb !important;
+  border-color:#374151 !important;
+}
+
+/* =====================================================
+   FORM SELECT
+===================================================== */
+
+.bg-dark .form-select{
+  background:#0f172a !important;
+  color:#ffffff !important;
+  border:1px solid #475569 !important;
+}
+
+.bg-dark option{
+  background:#111827 !important;
+  color:#ffffff !important;
+}
+
+/* =====================================================
+   READ MORE
+===================================================== */
 
 .readMoreWrapper{
-  position: relative;
-  display: inline-flex;
-  gap: 6px;
-  cursor: pointer;
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
 }
 
-/* DESCRIPTION TEXT */
 .descriptionText{
-  max-width: 220px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width:220px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 
-/* READ MORE BUTTON */
 .readMoreBtn{
-  color: #0d6efd;
-  font-weight: 700;
+  color:#0d6efd !important;
+  font-weight:700;
 }
 
-/* ============================= */
-/* HOVER CARD FIX */
-/* ============================= */
+/* =====================================================
+   HOVER CARD
+===================================================== */
 
 .hoverDescriptionCard{
-  position: fixed;
+  position:fixed;
 
-  top: 50%;
-  left: 50%;
+  top:50%;
+  left:50%;
 
-  transform: translate(-50%, -50%) scale(0.92);
+  transform:translate(-50%,-50%) scale(0.92);
 
-  width: min(650px, 92vw);
-  max-height: 70vh;
+  width:min(650px,92vw);
+  max-height:70vh;
 
-  background: #fff;
-  border-radius: 16px;
-  padding: 18px;
+  border-radius:18px;
+  padding:20px;
 
-  box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+  opacity:0;
+  visibility:hidden;
 
-  opacity: 0;
-  visibility: hidden;
+  transition:0.25s ease;
 
-  transition: 0.25s ease;
+  z-index:999999;
 
-  z-index: 999999;
+  display:flex;
+  flex-direction:column;
 
-  display: flex;
-  flex-direction: column;
+  box-shadow:0 25px 60px rgba(0,0,0,0.35);
 }
 
-/* SHOW ON HOVER */
 .readMoreWrapper:hover .hoverDescriptionCard{
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, -50%) scale(1);
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,-50%) scale(1);
 }
 
-/* ============================= */
-/* TITLE */
-/* ============================= */
+.bg-dark .hoverDescriptionCard{
+  background:#111827 !important;
+  border:1px solid #374151 !important;
+}
+
+.bg-light .hoverDescriptionCard{
+  background:#ffffff !important;
+  border:1px solid #e5e7eb !important;
+}
 
 .hoverTitle{
-  font-size: 16px;
-  font-weight: 800;
-  color: #0d6efd;
-  margin-bottom: 10px;
-  flex-shrink: 0;
+  font-size:16px;
+  font-weight:800;
+  margin-bottom:12px;
 }
 
-/* ============================= */
-/* CONTENT SCROLL FIX */
-/* ============================= */
+.bg-dark .hoverTitle{
+  color:#60a5fa !important;
+}
+
+.bg-light .hoverTitle{
+  color:#0d6efd !important;
+}
 
 .hoverContent{
-  font-size: 14px;
-  line-height: 1.7;
+  font-size:14px;
+  line-height:1.7;
 
-  overflow-y: auto;
+  overflow-y:auto;
 
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space:pre-wrap;
+  word-break:break-word;
 
-  flex: 1;
-
-  padding-right: 6px;
+  flex:1;
 }
 
-/* SCROLLBAR */
-.hoverContent::-webkit-scrollbar{
-  width: 6px;
+.bg-dark .hoverContent{
+  color:#f3f4f6 !important;
 }
 
-.hoverContent::-webkit-scrollbar-thumb{
-  background: #0d6efd;
-  border-radius: 10px;
+.bg-light .hoverContent{
+  color:#374151 !important;
 }
 
-.hoverContent::-webkit-scrollbar-track{
-  background: #eef4ff;
-}
-
-/* ============================= */
-/* PAGINATION */
-/* ============================= */
+/* =====================================================
+   PAGINATION
+===================================================== */
 
 .paginationWrapper{
   display:flex;
   justify-content:center;
+  align-items:center;
   gap:10px;
-  padding:15px;
+  padding:18px;
   flex-wrap:wrap;
 }
 
 .pageBtn,
 .pageNumber{
   border:none;
-  padding:8px 14px;
-  border-radius:8px;
+
+  padding:8px 15px;
+
+  border-radius:10px;
+
   background:#0d6efd;
-  color:#fff;
+
+  color:#ffffff;
+
   font-weight:700;
+
+  transition:0.3s ease;
+}
+
+.pageBtn:hover,
+.pageNumber:hover{
+  transform:translateY(-2px);
 }
 
 .activePage{
-  background:#6610f2;
+  background:#6610f2 !important;
 }
 
-/* ============================= */
-/* RESPONSIVE FIX (IMPORTANT) */
-/* ============================= */
+.pageBtn:disabled{
+  opacity:0.5;
+  cursor:not-allowed;
+}
 
-@media (max-width: 768px){
+/* =====================================================
+   RESPONSIVE
+===================================================== */
+
+@media (max-width:768px){
 
   .descriptionText{
-    max-width: 140px;
+    max-width:140px;
   }
 
   .hoverDescriptionCard{
-    width: 95vw;
-    max-height: 70vh;
+    width:95vw;
+    max-height:75vh;
+    padding:16px;
+  }
+
+  .table td,
+  .table th{
+    min-width:140px;
+    font-size:14px;
+  }
+
+  .reportCountBox{
+    width:100%;
+    text-align:center;
   }
 }
 
-`}</style>
+      `}</style>
     </div>
   );
 }

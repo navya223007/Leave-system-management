@@ -11,7 +11,9 @@ function AdminLayout() {
   const { user, logout } = useAuth();
 
   const [isOpen, setIsOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem("darkMode") === "true";
+  });
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -27,6 +29,12 @@ function AdminLayout() {
 
   const toggleSidebar = () => setIsOpen(!isOpen);
 
+  const toggleTheme = () => {
+    const newDarkMode = !darkMode;
+    setDarkMode(newDarkMode);
+    localStorage.setItem("darkMode", newDarkMode.toString());
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate("/");
@@ -39,7 +47,7 @@ function AdminLayout() {
         toggleSidebar={toggleSidebar}
         user={user}
         darkMode={darkMode}
-        toggleTheme={() => setDarkMode(!darkMode)}
+        toggleTheme={toggleTheme}
         onLogout={handleLogout}
       />
 
