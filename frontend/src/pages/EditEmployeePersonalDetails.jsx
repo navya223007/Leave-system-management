@@ -458,6 +458,12 @@ function EditEmployeePersonalDetails() {
                 color="#ffc107"
                 error={errors.bank_account_number}
               />
+              <FileField
+                label="Bank File"
+                name="bank_file"
+                onChange={handleFileChange}
+                preview={preview.bank_file}
+              />
 
               <Field
                 label="IFSC Code"
@@ -468,13 +474,6 @@ function EditEmployeePersonalDetails() {
                 color="#fd7e14"
                 error={errors.ifsc_code}
                 placeholder="SBIN0001234"
-              />
-
-              <FileField
-                label="Bank File"
-                name="bank_file"
-                onChange={handleFileChange}
-                preview={preview.bank_file}
               />
             </div>
 
