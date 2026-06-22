@@ -178,7 +178,7 @@ function ReportTable({ role }) {
                 <th>Leave Type</th>
                 <th>Applied Time</th>
                 <th>Reason</th>
-                <th>Date</th>
+                <th>Leave Date</th>
                 <th>Status</th>
                 <th>Accepted Time</th>
                 <th>Reject Reason</th>

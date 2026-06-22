@@ -369,6 +369,69 @@ app.delete("/employees/:id", verifyToken, (req, res) => {
   });
 });
 
+// ================= CHANGE PASSWORD =================
+
+app.put("/api/change-password", verifyToken, (req, res) => {
+  const { currentPassword, newPassword, confirmPassword } = req.body;
+
+  // Validation
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    return res.status(400).json({
+      message: "All fields are required",
+    });
+  }
+
+  if (newPassword !== confirmPassword) {
+    return res.status(400).json({
+      message: "New Password and Confirm Password do not match",
+    });
+  }
+
+  // Get logged-in user
+  db.query(
+    "SELECT id, password FROM users WHERE id = ?",
+    [req.user.id],
+    (err, result) => {
+      if (err) {
+        return res.status(500).json({
+          message: "Database error",
+        });
+      }
+
+      if (result.length === 0) {
+        return res.status(404).json({
+          message: "User not found",
+        });
+      }
+
+      const user = result[0];
+
+      // Verify current password
+      if (user.password.trim() !== currentPassword.trim()) {
+        return res.status(400).json({
+          message: "Current password is incorrect",
+        });
+      }
+
+      // Update password
+      db.query(
+        "UPDATE users SET password = ? WHERE id = ?",
+        [newPassword.trim(), req.user.id],
+        (updateErr) => {
+          if (updateErr) {
+            return res.status(500).json({
+              message: "Failed to update password",
+            });
+          }
+
+          res.json({
+            message: "Password changed successfully",
+          });
+        },
+      );
+    },
+  );
+});
 // ================= LEAVE APIs =================
 app.post("/api/leaves/apply", verifyToken, (req, res) => {
   const d = req.body;
@@ -484,48 +547,6 @@ app.put("/api/leaves/mark-read/:id", verifyToken, (req, res) => {
   );
 });
 
-// app.get("/api/leaves/report", verifyToken, (req, res) => {
-//   const { role, emp_id, month, status } = req.query;
-//   let sql = "SELECT * FROM leaves WHERE 1=1";
-//   const params = [];
-
-//   if (role === "employee" || (role === "admin" && emp_id && emp_id !== "all")) {
-//     sql += " AND emp_id = ?";
-//     params.push(emp_id);
-//   }
-
-//   if (month && month !== "all") {
-//     sql += " AND MONTH(created_at) = ?";
-//     params.push(month);
-//   }
-
-//   if (status && status !== "all") {
-//     sql += " AND status = ?";
-//     params.push(status);
-//   }
-
-//   sql += " ORDER BY created_at DESC";
-
-//   db.query(sql, params, (err, result) => {
-//     if (err) return res.status(500).json(err);
-//     const data = result.map((r) => ({
-//       ...r,
-//       selected_dates: (() => {
-//         try {
-//           return typeof r.selected_dates === "string"
-//             ? JSON.parse(r.selected_dates)
-//             : r.selected_dates;
-//         } catch {
-//           return [];
-//         }
-//       })(),
-//     }));
-//     res.json(data);
-//   });
-// });
-
-// ================= DASHBOARD APIs =================
-
 app.get("/api/leaves/report", verifyToken, (req, res) => {
   const { role, emp_id, month, status } = req.query;
   let sql = "SELECT * FROM leaves WHERE 1=1";
@@ -593,22 +614,95 @@ app.get("/api/dashboard/admin-counts", verifyToken, (req, res) => {
 });
 
 // ================= DAILY STATUS APIs =================
+// ================= DAILY STATUS APIs =================
+
+// CREATE DAILY STATUS
+// app.post("/api/daily-status", verifyToken, (req, res) => {
+//   const d = req.body;
+
+//   const statusDate = d.status_date;
+
+//   db.query(
+//     `INSERT INTO daily_status
+//     (
+//       emp_id,
+//       project_name,
+//       subtask,
+//       assigned_by,
+//       status_date,
+//       status_month,
+//       status_year
+//     )
+//     VALUES
+//     (
+//       ?, ?, ?, ?,
+//       ?,
+//       MONTH(?),
+//       YEAR(?)
+//     )`,
+//     [
+//       d.emp_id,
+//       d.project_name,
+//       d.subtask,
+//       d.assigned_by,
+//       statusDate,
+//       statusDate,
+//       statusDate,
+//     ],
+//     (err) => {
+//       if (err) return res.status(500).json(err);
+
+//       res.json({
+//         message: "Daily status submitted",
+//       });
+//     },
+//   );
+// });
+
 app.post("/api/daily-status", verifyToken, (req, res) => {
   const d = req.body;
+
+  const sql = `
+    INSERT INTO daily_status
+    (emp_id, project_name, subtask, assigned_by, status_date, status_month, status_year)
+    VALUES (?, ?, ?, ?, ?, MONTH(?), YEAR(?))
+  `;
+
   db.query(
-    "INSERT INTO daily_status (emp_id, project_name, subtask, assigned_by, status_date, status_month, status_year) VALUES (?, ?, ?, ?, CURDATE(), MONTH(CURDATE()), YEAR(CURDATE()))",
-    [d.emp_id, d.project_name, d.subtask, d.assigned_by],
+    sql,
+    [
+      d.emp_id,
+      d.project_name,
+      d.subtask,
+      d.assigned_by,
+      d.status_date,
+      d.status_date,
+      d.status_date,
+    ],
     (err) => {
-      if (err) return res.status(500).json(err);
+      if (err) {
+        // ✅ THIS IS YOUR MAIN LOGIC
+        if (err.code === "ER_DUP_ENTRY") {
+          return res.status(400).json({
+            message: "Already submitted for today",
+          });
+        }
+
+        return res.status(500).json(err);
+      }
+
       res.json({ message: "Daily status submitted" });
     },
   );
 });
 
+// REPORT
 app.get("/api/daily-status/report", verifyToken, (req, res) => {
   const { emp_id, month, status } = req.query;
+
   let sql =
     "SELECT d.*, u.name, u.department FROM daily_status d LEFT JOIN users u ON d.emp_id=u.emp_id WHERE 1=1";
+
   const params = [];
 
   if (emp_id && emp_id !== "all") {
@@ -630,38 +724,93 @@ app.get("/api/daily-status/report", verifyToken, (req, res) => {
 
   db.query(sql, params, (err, result) => {
     if (err) return res.status(500).json(err);
+
     res.json(result);
   });
 });
 
+// UPDATE DAILY STATUS
 app.put("/api/daily-status/update/:id", verifyToken, (req, res) => {
-  const { project_name, subtask, assigned_by } = req.body;
-  const sql =
-    "UPDATE daily_status SET project_name=?, subtask=?, assigned_by=? WHERE id=?";
-  db.query(sql, [project_name, subtask, assigned_by, req.params.id], (err) => {
-    if (err) return res.status(500).json(err);
-    res.json({ message: "Status updated successfully" });
-  });
-});
+  const { project_name, subtask, assigned_by, status_date } = req.body;
 
-app.put("/api/daily-status/approve/:id", verifyToken, (req, res) => {
+  const sql = `
+    UPDATE daily_status
+    SET project_name = ?,
+        subtask = ?,
+        assigned_by = ?,
+        status_date = ?,
+        status_month = MONTH(?),
+        status_year = YEAR(?)
+    WHERE id = ?
+  `;
+
   db.query(
-    "UPDATE daily_status SET status='approved' WHERE id=?",
-    [req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Approved" });
+    sql,
+    [
+      project_name,
+      subtask,
+      assigned_by,
+      status_date,
+      status_date,
+      status_date,
+      req.params.id,
+    ],
+    (err, result) => {
+      if (err) {
+        // 🔥 HANDLE DUPLICATE ERROR PROPERLY
+        if (err.code === "ER_DUP_ENTRY") {
+          return res.status(400).json({
+            message: "Already a record exists for this date. Cannot update.",
+          });
+        }
+
+        return res.status(500).json({
+          message: "Update failed",
+        });
+      }
+
+      return res.json({
+        message: "Updated successfully",
+      });
     },
   );
 });
 
-app.put("/api/daily-status/reject/:id", verifyToken, (req, res) => {
+app.put("/api/daily-status/approve/:id", verifyToken, (req, res) => {
+  console.log("BODY:", req.body);
+  console.log("ID:", req.params.id);
+
+  const { admin_comment } = req.body;
+
   db.query(
-    "UPDATE daily_status SET status='rejected' WHERE id=?",
-    [req.params.id],
+    "UPDATE daily_status SET status='approved', admin_comment=? WHERE id=?",
+    [admin_comment, req.params.id],
+    (err, result) => {
+      if (err) {
+        console.log("DB ERROR:", err);
+        return res.status(500).json(err);
+      }
+
+      console.log("RESULT:", result);
+
+      res.json({
+        message: "Approved Successfully",
+      });
+    },
+  );
+});
+app.put("/api/daily-status/reject/:id", verifyToken, (req, res) => {
+  const { admin_comment } = req.body;
+
+  db.query(
+    "UPDATE daily_status SET status='rejected', admin_comment=? WHERE id=?",
+    [admin_comment, req.params.id],
     (err) => {
       if (err) return res.status(500).json(err);
-      res.json({ message: "Rejected" });
+
+      res.json({
+        message: "Rejected Successfully",
+      });
     },
   );
 });

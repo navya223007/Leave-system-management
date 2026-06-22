@@ -12,6 +12,7 @@ import {
 
 import { FaClipboardList } from "react-icons/fa";
 
+import { FaKey } from "react-icons/fa";
 
 // ================= ADMIN MENU =================
 
@@ -58,8 +59,12 @@ export const adminMenu = [
     path: "/admin/employee-details",
     icon: FaIdCard,
   },
+  {
+    label: "Change Password",
+    path: "/admin/change-password",
+    icon: FaKey,
+  },
 ];
-
 
 // ================= EMPLOYEE MENU =================
 
@@ -99,5 +104,10 @@ export const employeeMenu = [
     label: "My Details",
     path: "/employee/my-details",
     icon: FaUser,
+  },
+  {
+    label: "Change Password",
+    path: "/employee/change-password",
+    icon: FaKey,
   },
 ];

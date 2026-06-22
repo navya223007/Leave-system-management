@@ -15,7 +15,9 @@ function AdminEmployeeStatus() {
   const API =
     process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
   const navigate = useNavigate();
-
+  const [comment, setComment] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [actionType, setActionType] = useState("");
   const [statusList, setStatusList] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [selectedEmp, setSelectedEmp] = useState("all");
@@ -50,33 +52,39 @@ function AdminEmployeeStatus() {
       console.log(err);
     }
   };
-
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchEmployees();
   }, []);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchStatus();
   }, [selectedEmp, selectedMonth, selectedStatus]);
 
-  const handleApprove = async (id) => {
+  const submitAction = async () => {
     try {
-      await axios.put(`${API}/api/daily-status/approve/${id}`);
+      if (actionType === "approved") {
+        await axios.put(`${API}/api/daily-status/approve/${selectedId}`, {
+          admin_comment: comment,
+        });
+      } else {
+        await axios.put(`${API}/api/daily-status/reject/${selectedId}`, {
+          admin_comment: comment,
+        });
+        console.log("selectedId:", selectedId);
+        console.log("actionType:", actionType);
+        console.log("comment:", comment);
+      }
+
+      setComment("");
+      setSelectedId(null);
+      setActionType("");
       fetchStatus();
     } catch (err) {
       console.log(err);
     }
   };
-
-  const handleReject = async (id) => {
-    try {
-      await axios.put(`${API}/api/daily-status/reject/${id}`);
-      fetchStatus();
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
   const getBadge = (status) => (
     <span
       className={`badge px-3 py-2 rounded-pill fw-semibold ${
@@ -186,6 +194,7 @@ function AdminEmployeeStatus() {
                   <th style={{ width: "25%" }}>Description</th>
                   <th style={{ width: "12%" }}>Date</th>
                   <th style={{ width: "8%" }}>Status</th>
+                  <th>Admin Response</th>
                   <th style={{ width: "10%" }}>Action</th>
                 </tr>
               </thead>
@@ -254,19 +263,76 @@ function AdminEmployeeStatus() {
                       </td>
                       <td>{getBadge(item.status)}</td>
                       <td>
+                        {item.admin_comment ? (
+                          <div
+                            className="readMoreWrapper"
+                            onClick={() =>
+                              setHoveredItem(
+                                hoveredItem === `comment-${item.id}`
+                                  ? null
+                                  : `comment-${item.id}`,
+                              )
+                            }
+                          >
+                            <span className="adminResponseText">
+                              {item.admin_comment.length > 40
+                                ? item.admin_comment.substring(0, 40) + "..."
+                                : item.admin_comment}
+                            </span>
+
+                            {item.admin_comment.length > 40 && (
+                              <span className="readMoreBtn ms-1">
+                                Read More
+                              </span>
+                            )}
+
+                            {hoveredItem === `comment-${item.id}` &&
+                              item.admin_comment.length > 40 && (
+                                <div
+                                  className="hoverDescriptionCard"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="hoverTitle d-flex justify-content-between align-items-center">
+                                    <span>Admin Response</span>
+
+                                    <FaTimes
+                                      className="closeModal"
+                                      onClick={() => setHoveredItem(null)}
+                                    />
+                                  </div>
+
+                                  <div className="hoverContent">
+                                    {item.admin_comment}
+                                  </div>
+                                </div>
+                              )}
+                          </div>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
+                      <td>
                         {!item.status || item.status === "pending" ? (
                           <div className="d-flex gap-2 justify-content-center">
                             <button
                               className="btn btn-success btn-sm d-flex align-items-center gap-1 px-2 py-1"
                               title="Approve"
-                              onClick={() => handleApprove(item.id)}
+                              onClick={() => {
+                                console.log("Approve Clicked", item.id);
+                                setSelectedId(item.id);
+                                setActionType("approved");
+                              }}
                             >
                               <FaCheckCircle /> Approve
                             </button>
                             <button
                               className="btn btn-danger btn-sm d-flex align-items-center gap-1 px-2 py-1"
                               title="Reject"
-                              onClick={() => handleReject(item.id)}
+                              onClick={() => {
+                                console.log("Reject Clicked", item.id);
+                                setSelectedId(item.id);
+                                setActionType("rejected");
+                              }}
                             >
                               <FaTimesCircle /> Reject
                             </button>
@@ -319,6 +385,46 @@ function AdminEmployeeStatus() {
           </div>
         </div>
       </div>
+      {selectedId && (
+        <div className="modalOverlay">
+          <div className="commentModal">
+            <h5>
+              {actionType === "approved" ? "Approve Status" : "Reject Status"}
+            </h5>
+
+            <textarea
+              className="form-control mt-3"
+              rows="4"
+              placeholder="Enter your response..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+
+            <div className="mt-3 d-flex gap-2 justify-content-end">
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSelectedId(null);
+                  setComment("");
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                className={
+                  actionType === "approved"
+                    ? "btn btn-success"
+                    : "btn btn-danger"
+                }
+                onClick={submitAction}
+              >
+                Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
         /* MUTUAL CORE STYLING WITH STRICT LIGHT/DARK DISCRIMINATION */
@@ -437,6 +543,32 @@ function AdminEmployeeStatus() {
           .customTable { min-width: 1000px; }
           .customTableWrapper { overflow-x: auto; }
         }
+          .modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999999;
+}
+
+.commentModal {
+  background: white;
+  width: 500px;
+  padding: 20px;
+  border-radius: 10px;
+}
+  .adminResponseText {
+  color: #000000 !important;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.bg-dark .adminResponseText,
+[data-theme="dark"] .adminResponseText {
+  color: #141414 !important;
+}
       `}</style>
     </>
   );

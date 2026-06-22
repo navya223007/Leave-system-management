@@ -11,10 +11,9 @@ import {
   FaEdit,
   FaArrowLeft,
 } from "react-icons/fa";
+const API = `http://${window.location.hostname}:8000`;
 
 function EmployeeDailyStatus() {
-  const API = `http://${window.location.hostname}:8000`;
-
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -23,6 +22,9 @@ function EmployeeDailyStatus() {
   const { user } = useAuth();
 
   const [employee, setEmployee] = useState({});
+  const [statusDate, setStatusDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
   const [assignedBy, setAssignedBy] = useState("");
@@ -51,6 +53,21 @@ function EmployeeDailyStatus() {
       setProjectName(editData.project_name || "");
       setDescription(editData.subtask || "");
       setAssignedBy(editData.assigned_by || "");
+
+      const formatDate = (date) => {
+        if (!date) return new Date().toISOString().split("T")[0];
+
+        const d = new Date(date);
+
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+      };
+
+      setStatusDate(formatDate(editData.status_date));
+
       setEditId(editData.id);
     }
   }, [editData]);
@@ -82,6 +99,7 @@ function EmployeeDailyStatus() {
           project_name: projectName,
           subtask: description,
           assigned_by: assignedBy,
+          status_date: statusDate,
         });
       } else {
         // ================= CREATE =================
@@ -91,6 +109,7 @@ function EmployeeDailyStatus() {
           project_name: projectName,
           subtask: description,
           assigned_by: assignedBy,
+          status_date: statusDate,
         });
       }
 
@@ -104,9 +123,11 @@ function EmployeeDailyStatus() {
       // ✅ DIRECT NAVIGATION
       navigate("/employee/daily-status-report");
     } catch (err) {
-      console.log(err);
-
-      alert("Server Busy. Please Try Again.");
+      if (err.response?.status === 400) {
+        alert(err.response.data.message);
+      } else {
+        alert("Server Busy. Please Try Again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -239,6 +260,17 @@ function EmployeeDailyStatus() {
                   Fill all required work details properly
                 </small>
               </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="form-label customLabel">Status Date</label>
+
+              <input
+                type="date"
+                value={statusDate}
+                onChange={(e) => setStatusDate(e.target.value)}
+                className="form-control customInput"
+              />
             </div>
 
             {/* PROJECT */}

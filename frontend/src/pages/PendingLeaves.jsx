@@ -8,8 +8,6 @@ function PendingLeaves() {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Token handled by cookie
-
   // ================= FETCH =================
   useEffect(() => {
     const fetchLeaves = async () => {
@@ -35,33 +33,59 @@ function PendingLeaves() {
   };
 
   // ================= APPROVE =================
-  const handleApprove = async (id) => {
-    try {
-      await axios.put(
-        `${API}/api/leaves/approve/${id}`,
-        {}
-      );
+  // const handleApprove = async (id) => {
+  //   const confirmApprove = window.confirm(
+  //     "Do you want to continue approving this leave?",
+  //   );
 
+  //   // If NO clicked, do nothing
+  //   if (!confirmApprove) {
+  //     return;
+  //   }
+
+  //   try {
+  //     await axios.put(`${API}/api/leaves/approve/${id}`, {});
+
+  //     // Remove card only after approval success
+  //     handleRemove(id);
+
+  //     alert("Leave Approved Successfully");
+  //   } catch (err) {
+  //     console.log(err.message);
+  //     alert("Failed to approve leave");
+  //   }
+  // };
+
+  const handleApprove = async (id) => {
+    const confirmApprove = window.confirm(
+      "Do you want to continue approving this leave?",
+    );
+
+    if (!confirmApprove) return;
+
+    try {
+      await axios.put(`${API}/api/leaves/approve/${id}`, {});
       handleRemove(id);
+      alert("Leave Approved Successfully");
     } catch (err) {
       console.log(err.message);
     }
   };
-
   // ================= REJECT =================
   const handleReject = async (id) => {
     const reason = prompt("Enter reject reason:");
+
     if (!reason) return;
 
     try {
-      await axios.put(
-        `${API}/api/leaves/reject/${id}`,
-        { reason }
-      );
+      await axios.put(`${API}/api/leaves/reject/${id}`, { reason });
 
       handleRemove(id);
+
+      alert("Leave Rejected Successfully");
     } catch (err) {
       console.log(err.message);
+      alert("Failed to reject leave");
     }
   };
 

@@ -3,11 +3,16 @@ import axios from "axios";
 import { FaEdit } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
-function LeaveCard({ data = {}, onDelete, showActions = false }) {
+function LeaveCard({
+  data = {},
+  onDelete,
+  showActions = false,
+  onApprove,
+  onReject,
+}) {
   const API = `http://${window.location.hostname}:8000`;
 
   const navigate = useNavigate();
-  // Token handled by cookie
 
   const id = data.id;
   const status = data.status || "pending";
@@ -21,57 +26,23 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     navigate("/employee/leave", { state: { leave: data } });
   };
 
-  // // ================= VIEW =================
-  // const handleView = () => {
-  //   navigate("/employee/leave/view", { state: { leave: data } });
-  // };
   // ================= MARK AS VIEW =================
   const handleMarkRead = async () => {
     try {
-      await axios.put(
-        `${API}/api/leaves/mark-read/${id}`,
-        {}
-      );
-
-      onDelete?.(id); // ✅ HERE (correct)
-    } catch (err) {
-      console.log(err.message);
-    }
-  };
-  // ================= APPROVE =================
-  const handleApprove = async () => {
-    try {
-      await axios.put(
-        `${API}/api/leaves/approve/${id}`,
-        {}
-      );
-
-      onDelete?.(id); // ✅ HERE (correct)
+      await axios.put(`${API}/api/leaves/mark-read/${id}`, {});
+      onDelete?.(id);
     } catch (err) {
       console.log(err.message);
     }
   };
 
-  // ================= REJECT =================
-  const handleReject = async () => {
-    const reason = prompt("Enter reject reason:");
-    if (!reason) return;
-
-    try {
-      await axios.put(
-        `${API}/api/leaves/reject/${id}`,
-        { reason }
-      );
-
-      onDelete?.(id); // ✅ HERE (correct)
-    } catch (err) {
-      console.log(err.message);
-    }
-  };
   // ================= SAFE DATES =================
   const getDates = () => {
     if (!data.selected_dates) return [];
-    if (Array.isArray(data.selected_dates)) return data.selected_dates;
+
+    if (Array.isArray(data.selected_dates)) {
+      return data.selected_dates;
+    }
 
     try {
       return JSON.parse(data.selected_dates);
@@ -82,12 +53,15 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 
   const formatDate = (d) => {
     if (!d) return "N/A";
+
     const dt = new Date(d);
+
     return isNaN(dt.getTime()) ? "N/A" : dt.toLocaleString();
   };
 
   const getReason = () => {
     if (!data.reason_type) return "N/A";
+
     return data.reason_type === "other"
       ? data.reason_text || "N/A"
       : data.reason_type;
@@ -97,6 +71,7 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
     if (type === "half") return "Half Day";
     if (type === "full") return "Full Day";
     if (type === "multi") return "Multiple Days";
+
     return "N/A";
   };
 
@@ -112,32 +87,36 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
         <p>
           <b>Emp ID:</b> {empId}
         </p>
+
         <p>
           <b>Name:</b> {name}
         </p>
+
         <p>
           <b>Department:</b> {department}
         </p>
+
         <p>
-          <b>Applied:</b> {formatDate(data.created_at)}
+          <b>Applied Time:</b> {formatDate(data.created_at)}
         </p>
+
         <p>
           <b>Reason:</b> {getReason()}
         </p>
 
         {data.date && (
           <p>
-            <b>Date:</b> {data.date} {data.session && `(${data.session})`}
+            <b>Leave Date:</b> {new Date(data.date).toLocaleDateString("en-GB")}
+            {data.session && ` (${data.session})`}
           </p>
         )}
 
         {getDates().length > 0 && (
           <p>
-            <b>Dates:</b> {getDates().join(", ")}
+            <b>Leave Dates:</b> {getDates().join(", ")}
           </p>
         )}
 
-        {/* STATUS */}
         <p>
           <b>Status:</b>{" "}
           <span
@@ -153,11 +132,24 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
           </span>
         </p>
 
-        {/* FIXED HEIGHT REJECT */}
-        {status === "rejected" && (
-          <p className="text-danger mb-2" style={{ minHeight: "24px" }}>
-            <b>Reject:</b> {data.reject_reason || "-"}
+        {status === "approved" && data.approved_at && (
+          <p className="text-success">
+            <b>Approved Time:</b> {formatDate(data.approved_at)}
           </p>
+        )}
+
+        {status === "rejected" && (
+          <>
+            {data.rejected_at && (
+              <p className="text-danger">
+                <b>Rejected Time:</b> {formatDate(data.rejected_at)}
+              </p>
+            )}
+
+            <p className="text-danger">
+              <b>Reject Reason:</b> {data.reject_reason || "-"}
+            </p>
+          </>
         )}
       </div>
 
@@ -177,11 +169,17 @@ function LeaveCard({ data = {}, onDelete, showActions = false }) {
 
         {showActions && status === "pending" && (
           <>
-            <button onClick={handleApprove} className="btn btn-success btn-sm">
+            <button
+              onClick={() => onApprove?.(id)}
+              className="btn btn-success btn-sm"
+            >
               Approve
             </button>
 
-            <button onClick={handleReject} className="btn btn-danger btn-sm">
+            <button
+              onClick={() => onReject?.(id)}
+              className="btn btn-danger btn-sm"
+            >
               Reject
             </button>
           </>

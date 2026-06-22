@@ -9,6 +9,9 @@ import {
   FaTimes,
 } from "react-icons/fa";
 
+const API =
+  process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
+
 function EmployeeDailyStatusReport() {
   const [statusList, setStatusList] = useState([]);
   const [selectedMonth, setSelectedMonth] = useState("all");
@@ -18,8 +21,7 @@ function EmployeeDailyStatusReport() {
 
   const rowsPerPage = 6;
   const navigate = useNavigate();
-  const API =
-    process.env.REACT_APP_API_URL || `http://${window.location.hostname}:8000`;
+
   const { user } = useAuth();
 
   const fetchStatus = async () => {

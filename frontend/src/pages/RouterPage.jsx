@@ -33,6 +33,7 @@ import MyProfile from "./MyProfile";
 import ProtectedRoute from "./ProtectedRoute";
 import EditMyProfile from "./EditMyProfile";
 import ReadMyProfile from "./ReadMyProfile";
+import ChangePassword from "./ChangePassword";
 
 function RouterPage() {
   return (
@@ -85,6 +86,7 @@ function RouterPage() {
           path="employee-details/edit/:emp_id"
           element={<EditEmployeePersonalDetails />}
         />
+        <Route path="change-password" element={<ChangePassword />} />
       </Route>
 
       {/* ================= EMPLOYEE ================= */}
@@ -115,6 +117,7 @@ function RouterPage() {
 
         {/* ✅ FIXED EDIT ROUTE (IMPORTANT) */}
         <Route path="my-details/edit/:emp_id" element={<EditMyProfile />} />
+        <Route path="change-password" element={<ChangePassword />} />
       </Route>
 
       {/* ================= NOT FOUND ================= */}

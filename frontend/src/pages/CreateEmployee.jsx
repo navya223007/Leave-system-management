@@ -76,7 +76,11 @@ function CreateEmployee() {
   useEffect(() => {
     if (id) {
       axios
-        .get(`${API}/employees/${id}`)
+        .get(`${API}/employees/${id}`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        })
         .then((res) => {
           const data = res.data;
           setDesignation(data.designation || "");
