@@ -106,6 +106,19 @@ export default function ApplyLeave() {
     const err = validate();
     if (err) return setError(err);
 
+    const todayStr = formatLocalDate(new Date());
+
+    let isEmergency = 0;
+
+    if (
+      (leaveType === "half" ||
+        (leaveType === "full" && subType === "single")) &&
+      date &&
+      formatLocalDate(date) === todayStr
+    ) {
+      isEmergency = 1;
+    }
+
     setError("");
     setLoading(true);
 
@@ -115,17 +128,23 @@ export default function ApplyLeave() {
       department: employee.department,
       leave_type: leaveType,
       sub_type: leaveType === "full" ? subType : null,
+
       date:
         (leaveType === "half" ||
           (leaveType === "full" && subType === "single")) &&
         date
           ? formatLocalDate(date)
           : null,
+
       selected_dates:
         leaveType === "full" && subType === "multi" ? selectedDates : [],
+
       session: leaveType === "half" ? session : null,
+
       reason_type: reasonType,
       reason_text: reasonText,
+
+      is_emergency: isEmergency,
     };
 
     const config = {
@@ -136,6 +155,7 @@ export default function ApplyLeave() {
 
     try {
       let res;
+
       if (isEdit) {
         res = await axios.put(
           `${API}/api/leaves/update/${editData.id}`,

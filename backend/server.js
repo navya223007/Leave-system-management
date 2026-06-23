@@ -4,9 +4,8 @@ const mysql = require("mysql2");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const path = require("path");
+const fs = require("fs"); // ADD THIS
 const cookieParser = require("cookie-parser");
-
-const fs = require("fs");
 
 const multer = require("multer");
 const archiver = require("archiver");
@@ -432,13 +431,38 @@ app.put("/api/change-password", verifyToken, (req, res) => {
     },
   );
 });
+
+const nodemailer = require("nodemailer");
+
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS,
+  },
+});
 // ================= LEAVE APIs =================
 app.post("/api/leaves/apply", verifyToken, (req, res) => {
+  console.log(req.body);
+
   const d = req.body;
+
   const sql = `
     INSERT INTO leaves
-    (emp_id, name, department, leave_type, sub_type, date, selected_dates, session, reason_type, reason_text)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (
+      emp_id,
+      name,
+      department,
+      leave_type,
+      sub_type,
+      date,
+      selected_dates,
+      session,
+      reason_type,
+      reason_text,
+      is_emergency
+    )
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)
   `;
 
   db.query(
@@ -454,14 +478,41 @@ app.post("/api/leaves/apply", verifyToken, (req, res) => {
       d.session,
       d.reason_type,
       d.reason_text,
+      d.is_emergency || 0,
     ],
-    (err, result) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Leave applied successfully", id: result.insertId });
+    async (err, result) => {
+      if (err) {
+        console.log(err);
+        return res.status(500).json(err);
+      }
+
+      try {
+        await transporter.sendMail({
+          from: process.env.MAIL_USER,
+          to: process.env.MAIL_USER,
+          subject: "New Leave Application",
+          html: `
+            <h3>New Leave Request</h3>
+            <p><b>Employee ID:</b> ${d.emp_id}</p>
+            <p><b>Name:</b> ${d.name}</p>
+            <p><b>Department:</b> ${d.department}</p>
+            <p><b>Leave Type:</b> ${d.leave_type}</p>
+            <p><b>Emergency:</b> ${d.is_emergency ? "YES" : "NO"}</p>
+          `,
+        });
+
+        console.log("✅ Mail Sent Successfully");
+      } catch (mailErr) {
+        console.log("❌ Mail Error:", mailErr);
+      }
+
+      res.json({
+        message: "Leave applied successfully",
+        id: result.insertId,
+      });
     },
   );
 });
-
 app.put("/api/leaves/update/:id", verifyToken, (req, res) => {
   const d = req.body;
   const sql = `
@@ -514,28 +565,174 @@ app.get("/api/leaves/pending", verifyToken, (req, res) => {
   );
 });
 
+// app.put("/api/leaves/approve/:id", verifyToken, (req, res) => {
+//   db.query(
+//     "UPDATE leaves SET status='approved', action_time=NOW() WHERE id=?",
+//     [req.params.id],
+//     (err) => {
+//       if (err) return res.status(500).json(err);
+//       res.json({ message: "Leave approved" });
+//     },
+//   );
+// });
+
+// app.put("/api/leaves/reject/:id", verifyToken, (req, res) => {
+//   db.query(
+//     "UPDATE leaves SET status='rejected', reject_reason=?, action_time=NOW() WHERE id=?",
+//     [req.body.reason, req.params.id],
+//     (err) => {
+//       if (err) return res.status(500).json(err);
+//       res.json({ message: "Leave rejected" });
+//     },
+//   );
+// });
+
+// navya
+// ================= APPROVE LEAVE =================
 app.put("/api/leaves/approve/:id", verifyToken, (req, res) => {
-  db.query(
-    "UPDATE leaves SET status='approved', action_time=NOW() WHERE id=?",
-    [req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Leave approved" });
-    },
-  );
+  db.query("SELECT * FROM leaves WHERE id=?", [req.params.id], (err, rows) => {
+    if (err) return res.status(500).json(err);
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "Leave not found",
+      });
+    }
+
+    const leave = rows[0];
+
+    db.query(
+      "UPDATE leaves SET status='approved', action_time=NOW() WHERE id=?",
+      [req.params.id],
+      async (err) => {
+        if (err) return res.status(500).json(err);
+
+        try {
+          db.query(
+            "SELECT email FROM users WHERE emp_id=?",
+            [leave.emp_id],
+            async (e, users) => {
+              if (!e && users.length > 0) {
+                await transporter.sendMail({
+                  from: process.env.MAIL_USER,
+                  to: users[0].email,
+                  subject: "✅ Leave Approved",
+                  html: `
+                      <div style="padding:20px;font-family:Arial,sans-serif;">
+                        <h2 style="color:green;">
+                          ✅ Leave Approved
+                        </h2>
+
+                        <p><b>Employee ID:</b> ${leave.emp_id}</p>
+                        <p><b>Name:</b> ${leave.name}</p>
+                        <p><b>Department:</b> ${leave.department}</p>
+                        <p><b>Date:</b> ${leave.date || "-"}</p>
+                        <p><b>Leave Type:</b> ${leave.leave_type}</p>
+                        <p><b>Reason Type:</b> ${leave.reason_type}</p>
+                        <p><b>Description:</b> ${leave.reason_text || "-"}</p>
+
+                        <hr>
+
+                        <p style="color:green;font-weight:bold;font-size:16px;">
+                          Your leave request has been approved successfully.
+                        </p>
+                      </div>
+                    `,
+                });
+
+                console.log("✅ Leave Approval Mail Sent To:", users[0].email);
+              }
+            },
+          );
+        } catch (mailErr) {
+          console.log("❌ Approval Mail Error:", mailErr);
+        }
+
+        res.json({
+          message: "Leave approved successfully",
+        });
+      },
+    );
+  });
 });
 
+// ================= REJECT LEAVE =================
 app.put("/api/leaves/reject/:id", verifyToken, (req, res) => {
-  db.query(
-    "UPDATE leaves SET status='rejected', reject_reason=?, action_time=NOW() WHERE id=?",
-    [req.body.reason, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err);
-      res.json({ message: "Leave rejected" });
-    },
-  );
-});
+  const reason = req.body.reason || "No reason provided";
 
+  db.query("SELECT * FROM leaves WHERE id=?", [req.params.id], (err, rows) => {
+    if (err) return res.status(500).json(err);
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "Leave not found",
+      });
+    }
+
+    const leave = rows[0];
+
+    db.query(
+      "UPDATE leaves SET status='rejected', reject_reason=?, action_time=NOW() WHERE id=?",
+      [reason, req.params.id],
+      async (err) => {
+        if (err) return res.status(500).json(err);
+
+        try {
+          db.query(
+            "SELECT email FROM users WHERE emp_id=?",
+            [leave.emp_id],
+            async (e, users) => {
+              if (!e && users.length > 0) {
+                await transporter.sendMail({
+                  from: process.env.MAIL_USER,
+                  to: users[0].email,
+                  subject: "❌ Leave Rejected",
+                  html: `
+                      <div style="padding:20px;font-family:Arial,sans-serif;">
+                        <h2 style="color:red;">
+                          ❌ Leave Rejected
+                        </h2>
+
+                        <p><b>Employee ID:</b> ${leave.emp_id}</p>
+                        <p><b>Name:</b> ${leave.name}</p>
+                        <p><b>Department:</b> ${leave.department}</p>
+                        <p><b>Date:</b> ${leave.date || "-"}</p>
+                        <p><b>Leave Type:</b> ${leave.leave_type}</p>
+                        <p><b>Reason Type:</b> ${leave.reason_type}</p>
+                        <p><b>Description:</b> ${leave.reason_text || "-"}</p>
+
+                        <hr>
+
+                        <p>
+                          <b>Reject Reason:</b>
+                          <span style="color:red;font-weight:bold;">
+                            ${reason}
+                          </span>
+                        </p>
+
+                        <p style="color:red;font-weight:bold;font-size:16px;">
+                          Your leave request has been rejected.
+                        </p>
+                      </div>
+                    `,
+                });
+
+                console.log("✅ Leave Rejection Mail Sent To:", users[0].email);
+              }
+            },
+          );
+        } catch (mailErr) {
+          console.log("❌ Rejection Mail Error:", mailErr);
+        }
+
+        res.json({
+          message: "Leave rejected successfully",
+        });
+      },
+    );
+  });
+});
+// navya
 app.put("/api/leaves/mark-read/:id", verifyToken, (req, res) => {
   db.query(
     "UPDATE leaves SET employee_checked=1 WHERE id=?",
