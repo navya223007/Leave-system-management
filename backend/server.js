@@ -433,6 +433,7 @@ app.put("/api/change-password", verifyToken, (req, res) => {
 });
 
 const nodemailer = require("nodemailer");
+const cron = require("node-cron");
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -440,6 +441,58 @@ const transporter = nodemailer.createTransport({
     user: process.env.MAIL_USER,
     pass: process.env.MAIL_PASS,
   },
+});
+
+// ================= FUTURE LEAVE REMINDER =================
+cron.schedule("0 7 * * *", () => {
+  console.log("Running Leave Reminder Cron");
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const dateStr = tomorrow.toISOString().split("T")[0];
+
+  db.query(
+    "SELECT * FROM leaves WHERE date=? AND status='pending' AND reminder_morning=0",
+    [dateStr],
+    async (err, rows) => {
+      if (err) {
+        console.log(err);
+        return;
+      }
+
+      for (const leave of rows) {
+        try {
+          await transporter.sendMail({
+            from: process.env.MAIL_USER,
+            to: process.env.MAIL_USER,
+            subject: "📢 Tomorrow Leave Alert",
+            html: `
+              <h2>📢 Tomorrow Leave Alert</h2>
+
+              <p><b>Employee ID:</b> ${leave.emp_id}</p>
+              <p><b>Name:</b> ${leave.name}</p>
+              <p><b>Department:</b> ${leave.department}</p>
+              <p><b>Leave Date:</b> ${leave.date}</p>
+              <p><b>Reason:</b> ${leave.reason_type}</p>
+
+              <p style="color:red;font-weight:bold;">
+                Employee leave starts tomorrow.
+              </p>
+            `,
+          });
+
+          db.query("UPDATE leaves SET reminder_morning=1 WHERE id=?", [
+            leave.id,
+          ]);
+
+          console.log("✅ Reminder Sent:", leave.emp_id);
+        } catch (mailErr) {
+          console.log(mailErr);
+        }
+      }
+    },
+  );
 });
 // ================= LEAVE APIs =================
 app.post("/api/leaves/apply", verifyToken, (req, res) => {
@@ -487,21 +540,45 @@ app.post("/api/leaves/apply", verifyToken, (req, res) => {
       }
 
       try {
-        await transporter.sendMail({
-          from: process.env.MAIL_USER,
-          to: process.env.MAIL_USER,
-          subject: "New Leave Application",
-          html: `
-            <h3>New Leave Request</h3>
-            <p><b>Employee ID:</b> ${d.emp_id}</p>
-            <p><b>Name:</b> ${d.name}</p>
-            <p><b>Department:</b> ${d.department}</p>
-            <p><b>Leave Type:</b> ${d.leave_type}</p>
-            <p><b>Emergency:</b> ${d.is_emergency ? "YES" : "NO"}</p>
-          `,
-        });
+        // Emergency Leave ki matrame immediate mail
+        if (d.is_emergency == 1) {
+          await transporter.sendMail({
+            from: process.env.MAIL_USER,
+            to: process.env.MAIL_USER,
+            subject: "🚨 Emergency Leave Request",
+            html: `
+              <div style="padding:20px;font-family:Arial,sans-serif;">
 
-        console.log("✅ Mail Sent Successfully");
+                <h2 style="color:red;">
+                  🚨 Emergency Leave Request
+                </h2>
+
+                <p><b>Employee ID:</b> ${d.emp_id}</p>
+                <p><b>Name:</b> ${d.name}</p>
+                <p><b>Department:</b> ${d.department}</p>
+
+                <p><b>Leave Date:</b> ${d.date}</p>
+
+                <p><b>Leave Type:</b> ${d.leave_type}</p>
+
+                <p><b>Reason Type:</b> ${d.reason_type}</p>
+
+                <p><b>Description:</b> ${d.reason_text || "-"}</p>
+
+                <hr>
+
+                <p style="color:red;font-weight:bold;">
+                  Immediate Approval Required
+                </p>
+
+              </div>
+            `,
+          });
+
+          console.log("✅ Emergency Leave Mail Sent");
+        }
+
+        // Future Leave ayithe immediate mail ravadu
       } catch (mailErr) {
         console.log("❌ Mail Error:", mailErr);
       }
